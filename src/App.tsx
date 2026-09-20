@@ -11,6 +11,7 @@ import { FirebaseProtectedRoute } from "@/components/FirebaseProtectedRoute";
 import { AppShell } from "@/components/AppShell";
 import { useSwipeNavigation } from "@/hooks/use-swipe-navigation";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Analytics } from "@vercel/analytics/react";
 
 // Pages
 const Dashboard = lazy(() => import("@/pages/Dashboard"));
@@ -154,6 +155,7 @@ const App = () => (
             <BrowserRouter>
               <AppContent />
             </BrowserRouter>
+            <Analytics />
           </TooltipProvider>
         </DSAProgressProvider>
       </FirebaseAuthProvider>
