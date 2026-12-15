@@ -1,3 +1,4 @@
+import { authorize } from "../_shared/identity.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -12,7 +13,10 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const { messages, firebaseUid } = await req.json();
+    const identity = await authorize(req, corsHeaders, true);
+    if (identity instanceof Response) return identity;
+    const firebaseUid = identity.uid;
+    const { messages } = await req.json();
     
     if (!firebaseUid) {
       return new Response(JSON.stringify({ error: "Authentication required" }), {

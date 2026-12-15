@@ -1,3 +1,6 @@
+import {getCodingAttempt} from "@/features/coding-lab/utils/codingLabFirebase";
+import { useFirebaseAuth } from "@/hooks/useFirebaseAuth";
+import { getCapgeminiQuestionById } from "@/features/coding-lab/data/capgemini";
 import React from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useStore } from "@/lib/store";
@@ -24,9 +27,38 @@ export default function CodingLabResultsPage() {
   const navigate = useNavigate();
   const { codingAttempts } = useStore();
 
-  // Find attempt in store or use recent fallback
+  const {user}=useFirebaseAuth();
+  const [remote,setRemote]=React.useState<AssessmentAttempt>();
+  const local=codingAttempts?.find(a=>a.id===attemptId&&a.userId===user?.uid);
+  React.useEffect(()=>{
+    let active=true;
+    if(!local&&user&&attemptId) getCodingAttempt(user.uid,attemptId).then(row=>{if(active)setRemote(row)}).catch(()=>undefined);
+    return ()=>{active=false};
+  },[local,user,attemptId]);
   const attempt: AssessmentAttempt | undefined =
-    codingAttempts?.find((a) => a.id === attemptId) || codingAttempts?.[0];
+    local??(remote?.id===attemptId&&remote?.userId===user?.uid?remote:undefined);
+  if(!attempt) return <Link to="/coding-lab/history">Result unavailable. Return to history</Link>;
+  const items=Object.values(attempt.problemAttempts);
+  if(items.some(a=>getCapgeminiQuestionById(a.problemId)?.options)){
+    const categories=[...new Set(items.map(a=>getCapgeminiQuestionById(a.problemId)!.category))];
+    return <main className="mx-auto max-w-3xl space-y-5 p-6">
+      <Link to="/coding-lab/capgemini">← Capgemini practice</Link>
+      <h1 className="text-2xl font-bold">{attempt.assessmentTitle}</h1>
+      <p>{attempt.passedProblems}/{items.length} correct · Score {attempt.score}% · Accuracy on answers {attempt.accuracy}%</p>
+      <div className="grid sm:grid-cols-2 gap-2">{categories.map(c=>{
+        const rows=items.filter(a=>getCapgeminiQuestionById(a.problemId)!.category===c);
+        return <div className="bg-muted p-3 rounded" key={c}>{c} · {rows.filter(a=>a.status==="ACCEPTED").length}/{rows.length}</div>
+      })}</div>
+      <h2 className="font-semibold">{attempt.weakTopics.length?"Revise "+attempt.weakTopics.join(", "):"All correct"}</h2>
+      {items.filter(a=>a.status!=="ACCEPTED").map(a=>{
+        const q=getCapgeminiQuestionById(a.problemId)!;
+        return <article key={q.id} className="rounded-lg border p-4 space-y-2"><h3>{q.question}</h3>
+          {q.codeSnippet&&<pre className="overflow-auto">{q.codeSnippet}</pre>}
+          <p>Your choice · {a.code||"Skipped"}</p><b>{q.correctAnswer}. {q.options?.find(o=>o.id===q.correctAnswer)?.text}</b>
+          <p>{q.explanation.correctReason}</p><p>{q.explanation.takeaway}</p></article>
+      })}
+    </main>
+  }
 
   // Fallback demo data if user accessed directly
   const score = attempt?.score ?? 80;
@@ -91,7 +123,7 @@ export default function CodingLabResultsPage() {
           <div className="text-3xl font-bold mt-1 text-foreground font-mono">
             {accuracy}%
           </div>
-          <div className="text-[11px] text-muted-foreground mt-2">Public & hidden tests</div>
+          <div className="text-[11px] text-muted-foreground mt-2">Demo evaluation</div>
         </Card>
 
         <Card className="bg-card/70 border-border/50 text-center p-4">

@@ -23,11 +23,11 @@ export class AICoachService {
         return this.parseResponse(req, data.content);
       }
     } catch (e) {
-      console.warn("Edge function coding-ai-coach unavailable, using structured fallback", e);
+      console.warn("Edge function coding-ai-coach unavailable, access denied", e);
     }
 
     // High quality local fallback with realistic guidance
-    return this.generateStructuredFallback(req);
+    return {action: req.action, content: "Coach unavailable or locked during an assessment."};
   }
 
   private parseResponse(req: AICoachRequest, rawContent: string): AICoachResponse {

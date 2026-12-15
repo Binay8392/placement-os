@@ -1,3 +1,6 @@
+import { supabase } from "@/integrations/supabase/client";
+import { drawMock, gradeChoice, technicalProblem } from "@/features/coding-lab/data/technicalMock";
+import { getCapgeminiQuestionById } from "@/features/coding-lab/data/capgemini";
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { MOCK_ASSESSMENTS, getMockAssessment } from "@/features/coding-lab/data/mockAssessments";
@@ -27,20 +30,26 @@ import { useStore } from "@/lib/store";
 import { useFirebaseAuth } from "@/hooks/useFirebaseAuth";
 import { saveCodingAttempt } from "@/features/coding-lab/utils/codingLabFirebase";
 
-export default function CodingLabAssessmentPage() {
+export default function CodingLabAssessmentPage({technical=false}:{technical?:boolean}) {
   const navigate = useNavigate();
   const { toast } = useToast();
   const { user } = useFirebaseAuth();
   const { recordCodingAttempt } = useStore();
 
-  const mockData = React.useMemo(() => getMockAssessment("preptrack-debugging-mock-01"), []);
+  const mockData = React.useMemo(() => getMockAssessment(technical?"capgemini-technical-mock":"preptrack-debugging-mock-01"), [technical]);
   const preset = mockData?.preset || MOCK_ASSESSMENTS[0];
-  const problems: DebuggingProblem[] = React.useMemo(() => mockData?.problems || [], [mockData]);
+  const session = user?.uid + ":" + preset.id;
+  const [problems] = useState<DebuggingProblem[]>(() => technical ?
+    (JSON.parse(localStorage.getItem("draw:"+session) || "null") ?? drawMock(preset.totalQuestions)).map(technicalProblem)
+    : mockData?.problems || []);
+  const [flags,setFlags]=useState<string[]>(()=>JSON.parse(localStorage.getItem("flags:"+session)||"[]"));
+  const [starting,setStarting]=useState(false);
+  const submitting=React.useRef(false);
 
   // Assessment flow states: "instructions" | "active" | "submitting"
   const [assessmentState, setAssessmentState] = useState<"instructions" | "active" | "submitting">(() => {
     // Check if an active attempt was stored
-    const existing = localStorage.getItem(`preptrack_active_assessment_${preset.id}`);
+    const existing = localStorage.getItem(`preptrack_active_assessment_${session}`);
     return existing ? "active" : "instructions";
   });
 
@@ -49,7 +58,7 @@ export default function CodingLabAssessmentPage() {
 
   // User drafted code per question
   const [answers, setAnswers] = useState<Record<string, string>>(() => {
-    const saved = localStorage.getItem(`preptrack_answers_${preset.id}`);
+    const saved = localStorage.getItem(`preptrack_answers_${session}`);
     if (saved) {
       try {
         return JSON.parse(saved);
@@ -85,13 +94,23 @@ export default function CodingLabAssessmentPage() {
 
   // Save answers to localStorage on change
   const handleCodeChange = (newCode: string) => {
+    if(submitting.current)return;
     const updated = { ...answers, [currentProblem.id]: newCode };
     setAnswers(updated);
-    localStorage.setItem(`preptrack_answers_${preset.id}`, JSON.stringify(updated));
+    localStorage.setItem(`preptrack_answers_${session}`, JSON.stringify(updated));
   };
 
-  const handleStartAssessment = () => {
-    localStorage.setItem(`preptrack_active_assessment_${preset.id}`, "true");
+  const handleStartAssessment = async () => {
+    setStarting(true);
+    const {data,error}=await supabase.functions.invoke("coding-execution",{body:{action:"start",preset:preset.id}}).catch(()=>({error:true,data:null}));
+    setStarting(false);
+    if(error || !data?.expires_at){
+      toast({title:"Assessment unavailable",description:"Could not register the AI lock. Check sign-in and server configuration.",variant:"destructive"});
+      return;
+    }
+    if(technical) localStorage.setItem("draw:"+session,JSON.stringify(problems.map(p=>p.id)));
+    localStorage.setItem("preptrack_timer_"+session,String(Date.parse(data.expires_at)));
+    localStorage.setItem(`preptrack_active_assessment_${session}`, "true");
     setAssessmentState("active");
   };
 
@@ -132,10 +151,12 @@ export default function CodingLabAssessmentPage() {
   };
 
   const handleFinalSubmit = async () => {
+    if(submitting.current) return;
+    submitting.current=true;
     setAssessmentState("submitting");
     toast({
       title: "Submitting Assessment...",
-      description: "Evaluating your solutions against both public and hidden test suites.",
+      description: "Preparing your score and topic review.",
     });
 
     try {
@@ -147,15 +168,13 @@ export default function CodingLabAssessmentPage() {
       // Evaluate each problem against hidden tests
       for (const p of problems) {
         const userCode = answers[p.id] || p.buggyCode;
-        const res = await executionProvider.submit({
+        const res = technical ? gradeChoice(p.id,userCode) : await executionProvider.submit({
           problemId: p.id,
           code: userCode,
           language: p.language,
-          userId: user?.uid,
-          assessmentId: attemptId,
         });
 
-        const isPassed = res.status === "ACCEPTED";
+        const isPassed = res.status === "ACCEPTED" && userCode.trim() !== p.buggyCode.trim();
         if (isPassed) totalPassedProblems++;
         totalExecutionMs += res.executionTimeMs;
 
@@ -163,7 +182,7 @@ export default function CodingLabAssessmentPage() {
           problemId: p.id,
           code: userCode,
           language: p.language,
-          status: res.status,
+          status: isPassed ? "ACCEPTED" : res.status==="ACCEPTED" ? "WRONG_ANSWER" : res.status,
           passedTests: res.passedTests,
           totalTests: res.totalTests,
           executionTimeMs: res.executionTimeMs,
@@ -173,22 +192,24 @@ export default function CodingLabAssessmentPage() {
       }
 
       const score = Math.round((totalPassedProblems / problems.length) * 100);
-      const accuracy = score;
+      const answered=problems.filter(p=>answers[p.id]?.trim() && answers[p.id]!==p.buggyCode).length;
+      const accuracy = technical ? Math.round(100*totalPassedProblems/Math.max(1,answered)) : score;
       const durationSeconds = preset.durationMinutes * 60 - remainingSeconds;
 
       // Classify weak topics from failed problems
       const weakTopics = problems
         .filter((p) => problemAttempts[p.id]?.status !== "ACCEPTED")
-        .map((p) => p.title);
+        .map((p) => technical ? getCapgeminiQuestionById(p.id)!.topic : p.title);
 
       const strongTopics = problems
         .filter((p) => problemAttempts[p.id]?.status === "ACCEPTED")
-        .map((p) => p.title);
+        .map((p) => technical ? getCapgeminiQuestionById(p.id)!.topic : p.title);
 
       const newAttempt: AssessmentAttempt = {
         id: attemptId,
         userId: user?.uid || "anonymous_student",
         assessmentTitle: preset.title,
+        format: technical ? "choice" : "code",
         mode: "assessment",
         score,
         totalProblems: problems.length,
@@ -221,14 +242,23 @@ export default function CodingLabAssessmentPage() {
         );
       }
 
+      if(technical){
+        const key="preptrack_capg_answers:"+user?.uid;
+        const progress=JSON.parse(localStorage.getItem(key)||"{}");
+        for(const p of problems) if(answers[p.id]) progress[p.id]=answers[p.id];
+        localStorage.setItem(key,JSON.stringify(progress));
+      }
+      localStorage.removeItem("draw:"+session);
+      localStorage.removeItem("flags:"+session);
       // Clean up localStorage for this preset
-      localStorage.removeItem(`preptrack_active_assessment_${preset.id}`);
-      localStorage.removeItem(`preptrack_answers_${preset.id}`);
-      localStorage.removeItem(`preptrack_timer_${preset.id}`);
+      localStorage.removeItem(`preptrack_active_assessment_${session}`);
+      localStorage.removeItem(`preptrack_answers_${session}`);
+      localStorage.removeItem(`preptrack_timer_${session}`);
 
       // Redirect to detailed results page
       navigate(`/coding-lab/results/${attemptId}`);
     } catch (err) {
+      submitting.current=false;
       console.error(err);
       toast({
         title: "Submission Error",
@@ -329,7 +359,7 @@ export default function CodingLabAssessmentPage() {
 
               <Button
                 size="lg"
-                onClick={handleStartAssessment}
+                disabled={starting} onClick={handleStartAssessment}
                 className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold gap-2 shadow-md"
               >
                 <span>Start Assessment</span>
@@ -343,17 +373,18 @@ export default function CodingLabAssessmentPage() {
   }
 
   // ACTIVE ASSESSMENT SCREEN
+  const choice=getCapgeminiQuestionById(currentProblem.id);
   const currentCode = answers[currentProblem.id] || currentProblem.buggyCode;
   const currentResult = problemResults[currentProblem.id] || null;
 
   return (
     <div className="flex flex-col h-[calc(100vh-4rem)] bg-background overflow-hidden select-none">
       {/* Top Assessment Navigation Bar */}
-      <header className="flex items-center justify-between px-4 py-2 bg-card border-b border-border/50 shrink-0">
+      <header className="flex items-center justify-between flex-wrap gap-2 px-4 py-2 bg-card border-b border-border/50 shrink-0">
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2">
             <span className="font-bold text-sm text-foreground">
-              PREPTRACK DEBUGGING LAB
+              {technical ? "Capgemini Technical Mock" : "Debugging Lab"} · AI locked
             </span>
             <Badge variant="outline" className="hidden sm:inline-flex text-[10px] text-amber-500 border-amber-500/30">
               Assessment Mode
@@ -364,7 +395,7 @@ export default function CodingLabAssessmentPage() {
         <div className="flex items-center gap-3">
           {/* Assessment Timer */}
           <AssessmentTimer
-            attemptId={preset.id}
+            attemptId={session}
             durationMinutes={preset.durationMinutes}
             onTimeExpired={handleFinalSubmit}
             onTick={setRemainingSeconds}
@@ -373,7 +404,7 @@ export default function CodingLabAssessmentPage() {
           <Button
             variant="default"
             size="sm"
-            onClick={handleFinalSubmit}
+            onClick={()=>{if(window.confirm("Submit all answers and end the assessment?")) void handleFinalSubmit()}}
             disabled={assessmentState === "submitting"}
             className="h-8 px-4 text-xs font-semibold bg-primary hover:bg-primary/90 text-primary-foreground shadow-xs"
           >
@@ -382,22 +413,42 @@ export default function CodingLabAssessmentPage() {
         </div>
       </header>
 
+      <div className="flex gap-3 items-center flex-wrap p-2 border-b text-sm">
+        <select className="bg-card max-w-[55%]" aria-label="Jump to question" value={currentIndex} onChange={e=>setCurrentIndex(Number(e.target.value))}>
+          {problems.map((p,i)=><option key={p.id} value={i}>{i+1}. {answers[p.id]?.trim() && answers[p.id]!==p.buggyCode?"Answered":"Unanswered"} {flags.includes(p.id)?"★":""}</option>)}
+        </select>
+        <Button size="sm" variant="outline" aria-pressed={flags.includes(currentProblem.id)} onClick={()=>{
+          const next=flags.includes(currentProblem.id)?flags.filter(id=>id!==currentProblem.id):[...flags,currentProblem.id];
+          setFlags(next);localStorage.setItem("flags:"+session,JSON.stringify(next));
+        }}>{flags.includes(currentProblem.id)?"★ Marked":"Mark for review"}</Button>
+      </div>
       {/* Main Assessment Layout */}
-      <div className="flex-1 flex overflow-hidden">
+      <div className="flex-1 flex flex-col md:flex-row overflow-auto">
         {/* Left Column: Question Navigator */}
         <div className="w-56 shrink-0 hidden md:block">
           <QuestionNavigator
-            problems={problems}
+            problems={problems.map(p=>({...p,title:(flags.includes(p.id)?"★ ":"")+p.title}))}
             currentIndex={currentIndex}
             onSelectProblem={setCurrentIndex}
+            answered={problems.filter(p=>answers[p.id]?.trim() && answers[p.id]!==p.buggyCode).map(p=>p.id)}
             problemStatuses={problemStatuses}
             title="Questions"
             isAssessment
           />
         </div>
 
+        {technical && choice ? <section className="p-5 sm:p-8 max-w-3xl mx-auto space-y-5 overflow-y-auto select-text">
+          <p className="text-sm text-muted-foreground">{currentIndex+1} / {problems.length} · {choice.categoryLabel}</p>
+          <h2 className="text-lg font-semibold">{choice.question}</h2>
+          {choice.codeSnippet && <pre className="bg-muted rounded-lg p-4 overflow-auto">{choice.codeSnippet}</pre>}
+          {choice.options?.map(o=><button key={o.id} disabled={assessmentState==="submitting"} aria-pressed={currentCode===o.id}
+            className="block w-full p-4 border rounded-lg text-left aria-pressed:border-primary aria-pressed:bg-primary/10"
+            onClick={()=>handleCodeChange(o.id)}>{o.id}. {o.text}</button>)}
+          <Button disabled={currentIndex===0} onClick={()=>setCurrentIndex(currentIndex-1)}>Previous</Button>{" "}
+          <Button disabled={currentIndex===problems.length-1} onClick={()=>setCurrentIndex(currentIndex+1)}>Next</Button>
+        </section> : <>
         {/* Center-Left Column: Problem Statement */}
-        <div className="w-full md:w-[32%] xl:w-[28%] flex flex-col bg-card border-r border-border/50 overflow-y-auto select-text">
+        <div className="w-full max-md:max-h-48 shrink-0 md:w-[32%] xl:w-[28%] flex flex-col bg-card border-r border-border/50 overflow-y-auto select-text">
           <div className="p-4 space-y-4 text-xs">
             <div>
               <div className="flex items-center gap-2 text-muted-foreground text-[11px] mb-1">
@@ -463,7 +514,7 @@ export default function CodingLabAssessmentPage() {
         </div>
 
         {/* Center-Right: Code Editor & Test Cases */}
-        <div className="flex-1 flex flex-col min-w-0 bg-[#1e1e1e] overflow-hidden">
+        <div className="flex-1 flex flex-col min-w-0 max-md:min-h-[480px] bg-[#1e1e1e] overflow-hidden">
           {/* Top Half: Code Editor */}
           <div className="h-[60%] min-h-[250px]">
             <CodeEditor
@@ -493,6 +544,7 @@ export default function CodingLabAssessmentPage() {
             mode="assessment"
           />
         </div>
+        </>}
       </div>
     </div>
   );

@@ -10,7 +10,7 @@ export const DSA_QUESTIONS: CapgeminiQuestion[] = [
     difficulty: "Easy",
     type: "coding",
     title: "Sorted Pair Target Sum",
-    question: "Given a 1-indexed array of integers `numbers` that is already sorted in non-decreasing order, find two numbers such that they add up to a specific `target` number. Return the indices of the two numbers [index1, index2] (1 <= index1 < index2 <= numbers.length). You must use O(1) additional space.",
+    question: "A warehouse keeps parcel weights in ascending order. For the sorted numbers and a target shipment weight, return the one-based positions of two different parcels that fill it exactly, smaller position first. Use constant extra space.",
     correctAnswer: "Two-pointer approach from both ends converging inward in O(n) time and O(1) space.",
     explanation: {
       correctReason: "Because the array is sorted, initialize left = 0, right = n - 1. If numbers[left] + numbers[right] == target, return [left + 1, right + 1]. If sum < target, increment left to increase sum. If sum > target, decrement right to decrease sum.",
@@ -73,7 +73,7 @@ export const DSA_QUESTIONS: CapgeminiQuestion[] = [
     difficulty: "Easy",
     type: "coding",
     title: "Valid Anagram Verification",
-    question: "Given two strings `s` and `t`, return `true` if `t` is an anagram of `s`, and `false` otherwise. An anagram is formed by rearranging the letters of another string, using all original letters exactly once.",
+    question: "Two badge printers output strings s and t. Can one printout be rearranged to make the other without discarding letters? Return a boolean. Repeated letters must match in count.",
     correctAnswer: "Frequency counter comparison using a fixed 26-element array in O(n) time and O(1) space.",
     explanation: {
       correctReason: "If lengths differ, return false immediately. Use a fixed integer array of size 26 for English letters. Increment counts for string s and decrement for string t. If all counts remain 0, return true.",
@@ -118,7 +118,7 @@ export const DSA_QUESTIONS: CapgeminiQuestion[] = [
     difficulty: "Easy",
     type: "coding",
     title: "Segregate Binary 0s and 1s",
-    question: "Given an array containing only 0s and 1s, sort the array in-place so that all 0s appear before all 1s. Do not use built-in sort functions. Solve in O(n) time and O(1) space with a single pass.",
+    question: "A conveyor log uses 0 for pending and 1 for cleared. Rearrange its binary array in place so all pending records come first. Use one linear pass, constant extra space and no library sort.",
     correctAnswer: "Two-pointer swap or Dutch National Flag partition in one pass.",
     explanation: {
       correctReason: "Maintain a pointer 'left' at index 0. Iterate through the array with index 'i'. Whenever arr[i] == 0, swap arr[i] with arr[left] and increment left. All zeros are compacted to the left side in O(n) time.",
@@ -157,7 +157,7 @@ export const DSA_QUESTIONS: CapgeminiQuestion[] = [
     difficulty: "Easy",
     type: "coding",
     title: "Find First and Last Position of Element in Sorted Array",
-    question: "Given an array of integers `nums` sorted in non-decreasing order, find the starting and ending position of a given `target` value. If target is not found in the array, return `[-1, -1]`. You must write an algorithm with `O(log n)` runtime complexity.",
+    question: "A sorted scan log nums may contain many copies of target. Return the first and last zero-based slots containing that scan, or [-1, -1] for a miss. Keep lookup logarithmic even when all scans match.",
     correctAnswer: "Two separate binary searches: one finding the lower bound (first occurrence) and one finding the upper bound (last occurrence).",
     explanation: {
       correctReason: "Run binary search to find the leftmost index where nums[mid] == target (continue searching left when match found). Run a second binary search for the rightmost index (continue searching right). Both searches run in O(log n) time.",
@@ -196,7 +196,7 @@ export const DSA_QUESTIONS: CapgeminiQuestion[] = [
     difficulty: "Medium",
     type: "coding",
     title: "Maximum Sum Subarray of Size K",
-    question: "Given an array of integers `nums` and an integer `k`, find the maximum sum of any contiguous subarray of size `k`. If `nums.length < k`, return 0.",
+    question: "A branch records signed daily balances in nums. Return the largest total over exactly k consecutive days. Return 0 if there are fewer than k records. A complete window can have a negative total.",
     correctAnswer: "Fixed-size sliding window maintaining the sum in O(n) time and O(1) space.",
     explanation: {
       correctReason: "Calculate the sum of the first k elements as the initial window. Then slide the window by 1 element at a time from index k to n-1, adding the new incoming element nums[i] and subtracting the outgoing element nums[i - k]. Update the maximum sum at each step.",
@@ -235,7 +235,7 @@ export const DSA_QUESTIONS: CapgeminiQuestion[] = [
     difficulty: "Medium",
     type: "coding",
     title: "Longest Substring Without Repeating Characters",
-    question: "Given a string `s`, find the length of the longest substring without repeating characters.",
+    question: "A reader collects badge symbols in string s. Return the largest number of consecutive symbols it can process before encountering a repeat within that segment.",
     correctAnswer: "Dynamic sliding window with hash map storing the most recent index of each character in O(n) time.",
     explanation: {
       correctReason: "Maintain a sliding window [left, right]. Store the last seen index of each character in a hash map. As right pointer advances, if s[right] was seen at or after 'left', move 'left = map[s[right]] + 1'. The max length is max(maxLen, right - left + 1).",
@@ -275,7 +275,7 @@ export const DSA_QUESTIONS: CapgeminiQuestion[] = [
     difficulty: "Medium",
     type: "coding",
     title: "Linked List Cycle Start Node",
-    question: "Given the head of a linked list, return the node where the cycle begins. If there is no cycle, return null. Solve with O(1) memory using Floyd's Tortoise and Hare algorithm.",
+    question: "A workflow chains tasks by next pointers. Starting from head, return the first node encountered twice, or null if the chain terminates. Use constant auxiliary space. The example position describes the tail link and is not an argument.",
     correctAnswer: "Floyd's cycle-finding algorithm: detect meeting point, then reset one pointer to head and move both at speed 1 until they meet at cycle origin.",
     explanation: {
       correctReason: "Move slow by 1 step, fast by 2 steps. If fast or fast.next is null, no cycle exists. If slow and fast meet, distance from head to cycle entrance equals distance from meeting point to cycle entrance modulo cycle length. Reset slow to head, advance both 1 step at a time; their collision point is the cycle origin.",
@@ -314,7 +314,7 @@ export const DSA_QUESTIONS: CapgeminiQuestion[] = [
     difficulty: "Medium",
     type: "coding",
     title: "Next Greater Element to the Right",
-    question: "Given an array `nums` of n integers, find the Next Greater Element (NGE) for every element. The next greater element of a number x is the first greater number to its right in the array. If no greater element exists, output -1 for that number.",
+    question: "For each daily bid in nums, report the first strictly higher bid on a later day. Return the bid values in day order, using -1 where no later bid qualifies.",
     correctAnswer: "Monotonic decreasing stack traversed from right to left in O(n) total time.",
     explanation: {
       correctReason: "Traverse from right to left (index n-1 down to 0). Maintain a stack of elements. While the stack is not empty and stack.top() <= nums[i], pop elements because they can never be the next greater element for any number to the left. If stack is empty, answer is -1; otherwise, answer is stack.top(). Push nums[i] onto stack.",
@@ -353,7 +353,7 @@ export const DSA_QUESTIONS: CapgeminiQuestion[] = [
     difficulty: "Hard",
     type: "coding",
     title: "Length of Longest Increasing Subsequence (LIS)",
-    question: "Given an integer array `nums`, return the length of the longest strictly increasing subsequence. A subsequence is derived from an array by deleting some or no elements without changing the order of the remaining elements. Solve in O(n log n) time.",
+    question: "A sensor archive nums is in time order. You may discard readings but may not reorder them. Return the maximum number you can keep so each retained reading exceeds the previous one. Aim for O(n log n).",
     correctAnswer: "Patience sorting / binary search on tails array in O(n log n) time.",
     explanation: {
       correctReason: "Maintain a dynamic array 'tails' where tails[i] stores the smallest tail of all increasing subsequences of length i + 1. For each number in nums, use binary search (std::lower_bound) to find its insertion position in tails. If it's larger than all elements, append it; otherwise overwrite the found position. The length of tails is the LIS length.",
@@ -392,7 +392,7 @@ export const DSA_QUESTIONS: CapgeminiQuestion[] = [
     difficulty: "Hard",
     type: "coding",
     title: "Shortest Path in Binary Matrix Grid",
-    question: "Given an n x n binary matrix `grid`, return the length of the shortest clear path in the matrix from top-left (0, 0) to bottom-right (n-1, n-1). If no path exists, return -1. A clear path consists of cells with value 0, and you can move in 8 directions (horizontal, vertical, diagonal). Length is the number of visited cells.",
+    question: "On a square dispatch map grid, 0 marks open cells and 1 marks barriers. From the top left reach the bottom right using horizontal, vertical or diagonal steps between neighboring open cells. Return the fewest cells visited including both ends, or -1 if delivery is impossible.",
     correctAnswer: "Breadth-First Search (BFS) in 8 directions maintaining distance levels.",
     explanation: {
       correctReason: "BFS explores layer by layer, guaranteeing the shortest path in an unweighted grid graph. If grid[0][0] != 0 or grid[n-1][n-1] != 0, return -1 immediately. Use a queue initialized with (0, 0, 1). Mark visited cells in-place to prevent queue explosion. Return distance as soon as (n-1, n-1) is reached.",

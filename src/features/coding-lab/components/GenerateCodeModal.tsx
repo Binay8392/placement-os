@@ -74,8 +74,7 @@ export const GenerateCodeModal: React.FC<GenerateCodeModalProps> = ({
         setGeneratedCode(res.generatedCode.code);
         setExplanation(res.generatedCode.explanation);
       } else {
-        setGeneratedCode(problem.solutionCode || problem.buggyCode);
-        setExplanation("Standard reference implementation.");
+        throw new Error("Generation unavailable");
       }
     } catch (err) {
       toast({

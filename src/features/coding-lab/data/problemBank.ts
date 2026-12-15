@@ -1,3 +1,4 @@
+import { DSA_QUESTIONS } from "./capgemini/dsa";
 import { DebuggingProblem } from "../types";
 import { DSA_MEDIUM_PROBLEM_BANK } from "./dsaMedium";
 
@@ -694,5 +695,15 @@ int maxSubArray(const vector<int>& nums) {
 export const PROBLEM_BANK: DebuggingProblem[] = [
   ...CORE_DEBUG_PROBLEMS,
   ...DSA_MEDIUM_PROBLEM_BANK,
+  ...DSA_QUESTIONS.map((q): DebuggingProblem => {
+    const details = q.codingDetails!;
+    return {
+      id:q.id, title:q.title, difficulty:q.difficulty, category:"algorithm",
+      description:q.question, language:"python", buggyCode:details.starterCode!.python!,
+      expectedBehavior:"Use the function arguments and return format shown in the examples.",
+      constraints:details.constraints, publicTests:details.publicTests, tags:q.tags,
+      hints:[q.topic], timeComplexity:details.expectedComplexity.time, spaceComplexity:details.expectedComplexity.space,
+    };
+  }),
 ];
 

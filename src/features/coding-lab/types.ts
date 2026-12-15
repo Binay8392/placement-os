@@ -100,6 +100,7 @@ export interface ProblemAttempt {
 }
 
 export interface AssessmentAttempt {
+  format?: "choice" | "code";
   id: string;
   userId: string;
   assessmentTitle: string;

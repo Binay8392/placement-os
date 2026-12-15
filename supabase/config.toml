@@ -2,3 +2,14 @@ project_id = "risguxxycjnqzgoledme"
 
 [functions.send-reminder]
 verify_jwt = false
+[functions.coding-execution]
+verify_jwt = false
+
+[functions.coding-ai-coach]
+verify_jwt = false
+
+[functions.ai-chat]
+verify_jwt = false
+
+[functions.mock-interview]
+verify_jwt = false

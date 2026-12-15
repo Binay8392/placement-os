@@ -125,6 +125,7 @@ function AppContent() {
           <Route path="/coding-lab" element={<FirebaseProtectedRoute><CodingLabPage /></FirebaseProtectedRoute>} />
           <Route path="/coding-lab/debugging" element={<FirebaseProtectedRoute><CodingLabWorkspacePage /></FirebaseProtectedRoute>} />
           <Route path="/coding-lab/practice" element={<FirebaseProtectedRoute><CodingLabWorkspacePage /></FirebaseProtectedRoute>} />
+          <Route path="/coding-lab/capgemini/mock" element={<FirebaseProtectedRoute><CodingLabAssessmentPage key="technical" technical /></FirebaseProtectedRoute>} />
           <Route path="/coding-lab/assessment" element={<FirebaseProtectedRoute><CodingLabAssessmentPage /></FirebaseProtectedRoute>} />
           <Route path="/coding-lab/capgemini" element={<FirebaseProtectedRoute><CapgeminiPrepPage /></FirebaseProtectedRoute>} />
           <Route path="/coding-lab/history" element={<FirebaseProtectedRoute><CodingLabHistoryPage /></FirebaseProtectedRoute>} />

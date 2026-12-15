@@ -156,6 +156,7 @@ export function getRecommendations(results: GameResult[]) {
       digit: 'Practice numerical transformations and alternating arithmetic.',
       grid: 'Practice visual memory with short exposure windows.',
       motion: 'Practice spatial planning and shortest-path scanning.',
+      switch2: 'Number the shapes from left to right after each switch.',
       switch: 'Practice chained transformation rules.',
       'geo-sudo': 'Practice row-column visual deduction.',
       oddo: 'Practice classifying shapes, rotations, and distractors.',

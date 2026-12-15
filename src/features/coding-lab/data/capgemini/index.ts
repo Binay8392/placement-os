@@ -1,3 +1,4 @@
+import { interviews } from "./interviews";
 import { CapgeminiQuestion, CapgeminiCategory } from "./types";
 import { FUNDAMENTALS_QUESTIONS } from "./fundamentals";
 import { CPP_QUESTIONS } from "./cpp";
@@ -21,6 +22,7 @@ export const CAPGEMINI_QUESTION_PACK: CapgeminiQuestion[] = [
   ...CORE_CS_QUESTIONS,
   ...AI_GENAI_QUESTIONS,
   ...DEBUGGING_EXTRA_QUESTIONS,
+  ...interviews,
 ];
 
 export const CAPGEMINI_CATEGORIES: { id: CapgeminiCategory | "all"; label: string; count: number }[] = [
@@ -37,6 +39,10 @@ export const CAPGEMINI_CATEGORIES: { id: CapgeminiCategory | "all"; label: strin
   { id: "se-web", label: "Software Engineering & Web", count: 5 },
   { id: "ai-genai", label: "AI & GenAI", count: AI_GENAI_QUESTIONS.length },
 ];
+
+for (const category of CAPGEMINI_CATEGORIES) {
+  if (category.id !== "all") category.count = CAPGEMINI_QUESTION_PACK.filter(q => q.category === category.id).length;
+}
 
 export function getCapgeminiQuestionById(id: string): CapgeminiQuestion | undefined {
   return CAPGEMINI_QUESTION_PACK.find((q) => q.id === id);

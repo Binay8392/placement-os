@@ -10,6 +10,7 @@ interface QuestionNavigatorProps {
   currentIndex: number;
   onSelectProblem: (index: number) => void;
   problemStatuses: Record<string, { status: ExecutionStatus | "NOT_STARTED"; passed: boolean }>;
+  answered?: string[];
   title?: string;
   isAssessment?: boolean;
 }
@@ -19,6 +20,7 @@ export const QuestionNavigator: React.FC<QuestionNavigatorProps> = ({
   currentIndex,
   onSelectProblem,
   problemStatuses,
+  answered,
   title = "Questions",
   isAssessment = false,
 }) => {
@@ -29,7 +31,8 @@ export const QuestionNavigator: React.FC<QuestionNavigatorProps> = ({
   const getStatus = (problem: DebuggingProblem, index: number): QuestionStatus => {
     if (index === currentIndex) return "current";
     const result = problemStatuses[problem.id];
-    if (!result) return "not_started";
+    if (answered?.includes(problem.id) && result?.status==="NOT_STARTED")return "attempted";
+    if (!result || result.status==="NOT_STARTED") return "not_started";
     if (result.passed) return "passed";
     return "failed";
   };
@@ -47,6 +50,7 @@ export const QuestionNavigator: React.FC<QuestionNavigatorProps> = ({
         return <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />;
       case "failed":
         return <XCircle className="w-4 h-4 text-rose-500 shrink-0" />;
+      case "attempted": return <CheckCircle2 className="w-4 h-4 text-primary" />;
       case "not_started":
       default:
         return <Circle className="w-4 h-4 text-muted-foreground/40 shrink-0" />;
@@ -62,7 +66,7 @@ export const QuestionNavigator: React.FC<QuestionNavigatorProps> = ({
             {title}
           </span>
           <span className="text-xs font-mono font-medium text-primary bg-primary/10 px-2 py-0.5 rounded">
-            {passedCount} / {problems.length}
+            {answered?.length??passedCount} / {problems.length}
           </span>
         </div>
         {/* Visual Progress Bar */}
@@ -70,7 +74,7 @@ export const QuestionNavigator: React.FC<QuestionNavigatorProps> = ({
           <div
             className="bg-primary h-full transition-all duration-300"
             style={{
-              width: `${problems.length > 0 ? (passedCount / problems.length) * 100 : 0}%`,
+              width: `${problems.length > 0 ? ((answered?.length??passedCount) / problems.length) * 100 : 0}%`,
             }}
           />
         </div>

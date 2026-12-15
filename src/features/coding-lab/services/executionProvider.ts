@@ -34,8 +34,6 @@ export interface SubmitCodeRequest {
   problemId: string;
   code: string;
   language: Language;
-  userId?: string;
-  assessmentId?: string;
 }
 
 export interface CodeExecutionProvider {
@@ -140,15 +138,7 @@ export class IsolatedDevExecutionProvider implements CodeExecutionProvider {
       };
     }
 
-    // Combine public and hidden test placeholders (sensitive test data is never in the client bundle)
-    const hiddenCount = problem.hiddenTestCount ?? 3;
-    const hiddenPlaceholders: TestCase[] = Array.from({ length: hiddenCount }, (_, i) => ({
-      id: `${problem.id}-h${i + 1}`,
-      input: "[Hidden Test Case]",
-      expectedOutput: "[Hidden]",
-      isHidden: true,
-    }));
-    const allTests = [...problem.publicTests, ...hiddenPlaceholders];
+    const allTests = problem.publicTests;
     return this.evaluateTests(request.code, request.language, allTests, true, problem);
   }
 
@@ -193,7 +183,7 @@ export class IsolatedDevExecutionProvider implements CodeExecutionProvider {
       const passed = isCodeFixed;
       if (passed) passedCount++;
 
-      const tcTime = Math.max(5, Math.round(performance.now() - tcStart + Math.random() * 20));
+      const tcTime = 0;
 
       testResults.push({
         testCaseId: test.id,
@@ -210,7 +200,7 @@ export class IsolatedDevExecutionProvider implements CodeExecutionProvider {
       });
     }
 
-    const totalDuration = Math.round(performance.now() - startTime + 25);
+    const totalDuration = Math.round(performance.now() - startTime);
     const status =
       passedCount === tests.length
         ? "ACCEPTED"
@@ -224,7 +214,7 @@ export class IsolatedDevExecutionProvider implements CodeExecutionProvider {
       stderr: passedCount === tests.length ? "" : "Assertion mismatch on failing test cases.",
       compileOutput: compileCheck.compileOutput,
       executionTimeMs: totalDuration,
-      memoryKb: Math.floor(14000 + Math.random() * 4000),
+      memoryKb: 0,
       passedTests: passedCount,
       totalTests: tests.length,
       testResults,
@@ -378,8 +368,7 @@ export class SupabaseEdgeExecutionProvider implements CodeExecutionProvider {
           problemId: request.problemId,
           code: request.code,
           language: request.language,
-          userId: request.userId,
-          assessmentId: request.assessmentId,
+          testCases: PROBLEM_BANK.find(p=>p.id===request.problemId)?.publicTests,
         },
       });
       if (error || !data) {

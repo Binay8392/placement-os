@@ -1,3 +1,4 @@
+import { authorize } from "../_shared/identity.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
@@ -57,6 +58,8 @@ const handler = async (req: Request): Promise<Response> => {
   }
 
   try {
+    const identity = await authorize(req, corsHeaders, false);
+    if (identity instanceof Response) return identity;
     // Validate authorization header exists
     const authHeader = req.headers.get("authorization");
     if (!authHeader || !authHeader.startsWith("Bearer ")) {

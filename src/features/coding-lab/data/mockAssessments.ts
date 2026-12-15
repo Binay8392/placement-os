@@ -29,13 +29,13 @@ export const MOCK_ASSESSMENTS: MockAssessmentPreset[] = [
       "You can switch between questions at any time using the Question Navigator on the left.",
       "Each problem contains pre-written code with one or more syntax, logical, or boundary bugs.",
       "Run your code against public test cases before submitting.",
-      "When you click Submit, your solution will be validated against both public and hidden test cases.",
+      "Demo results use pattern checks. No compiler runs your code.",
       "AI assistance is disabled during Assessment Mode to simulate realistic exam conditions.",
       "The assessment will auto-submit when the countdown timer reaches 00:00.",
     ],
     rules: [
       "Do not refresh or close your browser tab (your timer and drafted code will persist if an accidental refresh occurs).",
-      "All submissions are evaluated based on correctness, execution time, and memory limits.",
+      "AI stays locked through the scheduled end, even after submission.",
       "A passing grade requires at least 70% accuracy across all test suites.",
     ],
     problemIds: [
@@ -64,25 +64,13 @@ export const MOCK_ASSESSMENTS: MockAssessmentPreset[] = [
   },
   {
     id: "capgemini-technical-mock",
-    title: "Capgemini Technical Assessment Simulation",
-    subtitle: "Enterprise Recruitment Diagnostic Mock",
-    durationMinutes: 45,
-    difficulty: "Mixed",
-    totalQuestions: 5,
-    description:
-      "A timed 45-minute enterprise assessment simulation modeled on Capgemini's technical test patterns. Covers multi-language debugging, algorithmic edge cases, and boundary correctness.",
-    instructions: [
-      "You have 45 minutes to diagnose and resolve 5 technical coding problems.",
-      "Each problem contains pre-written code with logical or boundary bugs.",
-      "Evaluate against public test cases, then submit for server-side evaluation.",
-      "AI Coach is locked during this assessment to emulate actual exam conditions.",
-    ],
-    rules: [
-      "Full-screen focus recommended.",
-      "All submissions are auto-scored against hidden test cases upon final submission.",
-      "A passing grade requires at least 75% test suite coverage.",
-    ],
-    problemIds: ["debug-cpp-01", "debug-py-02", "debug-java-04", "debug-cpp-06", "debug-java-08"],
+    title: "Capgemini Technical Mock",
+    subtitle: "Capgemini Placement Practice",
+    durationMinutes: 45, difficulty: "Mixed", totalQuestions: 20,
+    description: "Randomized technical questions, debugging and output prediction.",
+    instructions: ["Choose one answer per question. Return to flagged items before submitting.", "Unanswered items score zero. Your draft is saved on this device."],
+    rules: ["AI remains locked through the scheduled end, even after early submission."],
+    problemIds: [],
   },
 ];
 

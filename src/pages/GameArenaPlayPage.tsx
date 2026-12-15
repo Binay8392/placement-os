@@ -35,6 +35,7 @@ const challengeComponents: Record<string, LazyExoticComponent<ComponentType<Chal
   grid: lazy(() => import('@/features/game-arena/games/GridChallenge/GridChallenge')),
   motion: lazy(() => import('@/features/game-arena/games/MotionChallenge/MotionChallenge')),
   oddo: lazy(() => import('@/features/game-arena/games/OddoChallenge/OddoChallenge')),
+  switch2: lazy(() => import('@/features/game-arena/games/SwitchChallenge/SwitchChallenge')),
   switch: lazy(() => import('@/features/game-arena/games/SwitchChallenge/SwitchChallenge')),
   inductive: lazy(() => import('@/features/game-arena/games/InductiveChallenge/InductiveChallenge')),
   pattern: lazy(() => import('@/features/game-arena/games/PatternChallenge/PatternChallenge')),
@@ -135,7 +136,7 @@ export default function GameArenaPlayPage() {
   const [arenaConfig] = useState(() => getArenaConfig());
   const [attempts] = useState(() => getGameAttempts());
   const [difficulty, setDifficulty] = useState<Difficulty>('medium');
-  const [mode, setMode] = useState<GameMode>('quick');
+  const [mode, setMode] = useState<GameMode>(gameId === 'switch2' ? 'standard' : 'quick');
   const [adaptive, setAdaptive] = useState(true);
   const [started, setStarted] = useState(false);
   const [countdown, setCountdown] = useState<number | null>(null);
@@ -239,6 +240,11 @@ export default function GameArenaPlayPage() {
                   </Badge>
                   <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{definition.name}</h1>
                   <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">{definition.description}</p>
+                  {gameId === 'switch2' && <p className="mt-3 text-sm leading-relaxed">
+                    Number the top shapes from 1, left to right. For example, 3412 takes the third shape first,
+                    then the fourth, first and second. On Hard and Expert, apply the white code first,
+                    then renumber the result before choosing. Select Expert for six shapes.
+                  </p>}
                 </div>
               </div>
 
