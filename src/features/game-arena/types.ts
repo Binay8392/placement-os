@@ -11,6 +11,7 @@ export type GameId =
   | 'motion'
   | 'oddo'
   | 'switch'
+  | 'switch2'
   | 'inductive'
   | 'pattern';
 

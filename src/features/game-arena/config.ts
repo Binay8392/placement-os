@@ -79,6 +79,10 @@ export const defaultGameConfigs: Record<GameId, GameConfig> = {
     questionCount: 10,
     enabled: true,
   },
+  switch2: {
+    id: 'switch2', name: 'Switch 2', description: 'Reorder shapes using position codes.',
+    difficulty: 'medium', timeLimit: 15, questionCount: 15, enabled: true,
+  },
   switch: {
     id: 'switch',
     name: 'Switch Challenge',
@@ -120,7 +124,7 @@ export const defaultAssessmentConfig: AssessmentConfig = {
   showAnswersDuringTest: false,
   fullscreenRecommended: true,
   adaptiveDifficulty: true,
-  gameOrder: ['digit', 'grid', 'motion', 'switch', 'geo-sudo', 'oddo', 'inductive', 'pattern'],
+  gameOrder: ['digit', 'grid', 'motion', 'switch', 'switch2', 'geo-sudo', 'oddo', 'inductive', 'pattern'],
   gameConfigs: defaultGameConfigs,
   scoringWeights: defaultScoringWeights,
 };

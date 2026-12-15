@@ -1,3 +1,4 @@
+import { SwitchBoard } from '../games/Switch2/SwitchBoard';
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 import { CheckCircle2, XCircle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -183,12 +184,30 @@ export function GameSession({
     onAbort(result);
   };
 
+  const [paused, setPaused] = useState(false);
+  const pauseStart = useRef(0);
   const remaining = useCountdown({
+    paused,
     seconds: question.timeLimit || config.timeLimit,
     resetKey: question.id,
     active: !locked,
     onExpire: () => submitAnswer(null, true),
   });
+
+  if (config.id === 'switch2') {
+    return <SwitchBoard question={question} level={currentIndex+1} count={totalQuestions}
+      hits={answers.filter(a=>a.isCorrect).length} remaining={remaining}
+      locked={locked} paused={paused} feedback={showExplanations ? feedback : null}
+      overall={overallSlot} choose={submitAnswer} exit={onAbort ? handleAbort : undefined}
+      togglePause={strictTimer ? undefined : () => {
+        if (paused) {
+          const elapsed = Date.now() - pauseStart.current;
+          startedAtRef.current += elapsed;
+          questionStartedAtRef.current += elapsed;
+        } else pauseStart.current = Date.now();
+        setPaused(!paused);
+      }} />;
+  }
 
   return (
     <section className={cn('mx-auto w-full max-w-5xl space-y-4', compact ? 'p-3 sm:p-4' : 'px-4 py-5 sm:px-6 sm:py-7')}>

@@ -14,6 +14,7 @@ import { generateGeoSudoQuestion } from './games/GeoSudoChallenge/geoGenerator';
 import { generateGridQuestion } from './games/GridChallenge/gridGenerator';
 import { generateMotionQuestion } from './games/MotionChallenge/motionGenerator';
 import { generateOddoQuestion } from './games/OddoChallenge/oddoGenerator';
+import { generateSwitch2 } from './games/Switch2/generator';
 import { generateSwitchQuestion } from './games/SwitchChallenge/switchGenerator';
 import { generateInductiveQuestion } from './games/InductiveChallenge/inductiveGenerator';
 import { generatePatternQuestion } from './games/PatternChallenge/patternGenerator';
@@ -69,6 +70,11 @@ export const GAME_DEFINITIONS: Record<GameId, GameDefinition> = {
     icon: CircleDot,
     accent: 'destructive',
   },
+  switch2: {
+    id: 'switch2', name: 'Switch 2', shortName: 'Switch 2', route: '/game-arena/switch2',
+    description: 'Pick the number code that rearranges the top shapes into the bottom row.',
+    purpose: 'Visual sequencing', icon: Shuffle, accent: 'violet',
+  },
   switch: {
     id: 'switch',
     name: 'Switch Challenge',
@@ -108,6 +114,7 @@ export const GAME_ORDER: GameId[] = [
   'motion',
   'oddo',
   'switch',
+  'switch2',
   'inductive',
   'pattern',
 ];
@@ -119,6 +126,7 @@ export const GAME_GENERATORS: Record<GameId, QuestionGenerator> = {
   motion: generateMotionQuestion,
   oddo: generateOddoQuestion,
   switch: generateSwitchQuestion,
+  switch2: generateSwitch2,
   inductive: generateInductiveQuestion,
   pattern: generatePatternQuestion,
 };
