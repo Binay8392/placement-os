@@ -3,6 +3,7 @@ import { Maximize, Pause, Play, Volume2, VolumeX, X } from 'lucide-react';
 import type { AnswerRecord, GameQuestion } from '../../types';
 import type { Puzzle, Shape } from './generator';
 import './board.css';
+import { DeductiveGrid } from '../Deductive/DeductiveGrid';
 
 function Row({ symbols, label }: { symbols: Shape[]; label: string }) {
   return (
@@ -58,6 +59,8 @@ export function SwitchBoard({
   exit,
   togglePause,
 }: Props) {
+  const deductive = question.gameId === 'deductive';
+  const title = deductive ? 'Deductive Challenge' : 'Switch 2';
   const { source, first, target } = question.metadata as Puzzle;
   const [sound, setSound] = useState(true);
   const [expanded, setExpanded] = useState(false);
@@ -91,9 +94,9 @@ export function SwitchBoard({
     }
   }
   return (
-    <section className={'sw-shell' + (expanded ? ' sw-expanded' : '')} aria-label="Switch 2">
+    <section className={'sw-shell' + (expanded ? ' sw-expanded' : '')} aria-label={title}>
       {overall}
-      <div className="sw-game">
+      <div className={deductive ? 'sw-game ded-game' : 'sw-game'}>
         <header>
           {togglePause && (
             <button disabled={locked} aria-label={paused ? 'Resume' : 'Pause'} onClick={togglePause}>
@@ -109,7 +112,7 @@ export function SwitchBoard({
             <strong>{togglePause ? hits + ' correct' : level + ' / ' + count}</strong>
           </div>
           <span role="timer">00:{String(remaining).padStart(2, '0')}</span>
-          <b>Switch 2</b>
+          <b>{title}</b>
           <button aria-label={expanded ? 'Restore' : 'Expand'} onClick={() => setExpanded(!expanded)}>
             <Maximize />
           </button>
@@ -123,6 +126,8 @@ export function SwitchBoard({
           <button className="sw-resume" onClick={togglePause}>
             ▶ Resume level {level}
           </button>
+        ) : deductive ? (
+          <DeductiveGrid question={question} feedback={feedback} locked={locked} select={select} />
         ) : (
           <div className="sw-field" key={question.id}>
             <Row symbols={source} label="Start" />

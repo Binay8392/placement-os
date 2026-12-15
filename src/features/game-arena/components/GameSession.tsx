@@ -1,3 +1,4 @@
+import { stage } from '../games/Deductive/generator';
 import { SwitchBoard } from '../games/Switch2/SwitchBoard';
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 import { CheckCircle2, XCircle } from 'lucide-react';
@@ -143,7 +144,9 @@ export function GameSession({
       correct: isCorrect ? streaks.correct + 1 : 0,
       incorrect: !isCorrect ? streaks.incorrect + 1 : 0,
     };
-    const adjustedDifficulty = adaptive
+    const adjustedDifficulty = config.id === 'deductive' && adaptive
+      ? stage(initialDifficulty, nextAnswers.length + 1)
+      : adaptive
       ? adjustDifficulty(currentDifficulty, nextStreaks.correct, nextStreaks.incorrect)
       : currentDifficulty;
     setStreaks(adjustedDifficulty === currentDifficulty ? nextStreaks : { correct: 0, incorrect: 0 });
@@ -152,6 +155,7 @@ export function GameSession({
     window.setTimeout(() => goNext(nextAnswers, adjustedDifficulty), delay);
   }, [
     adaptive,
+    initialDifficulty,
     answers,
     config.id,
     currentDifficulty,
@@ -194,7 +198,7 @@ export function GameSession({
     onExpire: () => submitAnswer(null, true),
   });
 
-  if (config.id === 'switch2') {
+  if (config.id === 'switch2' || config.id === 'deductive') {
     return <SwitchBoard question={question} level={currentIndex+1} count={totalQuestions}
       hits={answers.filter(a=>a.isCorrect).length} remaining={remaining}
       locked={locked} paused={paused} feedback={showExplanations ? feedback : null}

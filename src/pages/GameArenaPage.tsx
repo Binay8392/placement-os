@@ -185,7 +185,7 @@ export default function GameArenaPage() {
             <div className="flex items-center justify-between gap-3">
               <div>
                 <h2 className="text-lg font-semibold tracking-tight">Game Library</h2>
-                <p className="text-sm text-muted-foreground">Nine playable cognitive games with generated questions.</p>
+                <p className="text-sm text-muted-foreground">Ten playable cognitive games with generated questions.</p>
               </div>
               <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
                 <Link to="/admin/game-arena">Admin config</Link>

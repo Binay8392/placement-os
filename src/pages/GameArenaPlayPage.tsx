@@ -35,6 +35,7 @@ const challengeComponents: Record<string, LazyExoticComponent<ComponentType<Chal
   grid: lazy(() => import('@/features/game-arena/games/GridChallenge/GridChallenge')),
   motion: lazy(() => import('@/features/game-arena/games/MotionChallenge/MotionChallenge')),
   oddo: lazy(() => import('@/features/game-arena/games/OddoChallenge/OddoChallenge')),
+  deductive: lazy(() => import('@/features/game-arena/games/Deductive/DeductiveChallenge')),
   switch2: lazy(() => import('@/features/game-arena/games/SwitchChallenge/SwitchChallenge')),
   switch: lazy(() => import('@/features/game-arena/games/SwitchChallenge/SwitchChallenge')),
   inductive: lazy(() => import('@/features/game-arena/games/InductiveChallenge/InductiveChallenge')),
@@ -135,8 +136,9 @@ export default function GameArenaPlayPage() {
   const { user } = useFirebaseAuth();
   const [arenaConfig] = useState(() => getArenaConfig());
   const [attempts] = useState(() => getGameAttempts());
-  const [difficulty, setDifficulty] = useState<Difficulty>('medium');
-  const [mode, setMode] = useState<GameMode>(gameId === 'switch2' ? 'standard' : 'quick');
+  const deductive = gameId === 'deductive';
+  const [difficulty, setDifficulty] = useState<Difficulty>(deductive ? 'beginner' : 'medium');
+  const [mode, setMode] = useState<GameMode>(deductive || gameId === 'switch2' ? 'standard' : 'quick');
   const [adaptive, setAdaptive] = useState(true);
   const [started, setStarted] = useState(false);
   const [countdown, setCountdown] = useState<number | null>(null);
@@ -240,6 +242,12 @@ export default function GameArenaPlayPage() {
                   </Badge>
                   <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{definition.name}</h1>
                   <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">{definition.description}</p>
+                  {deductive && <p className="mt-3 max-w-2xl text-sm leading-relaxed">
+                    Each shape belongs exactly once in every row and column. Choose the shape for the question mark.
+                    If two choices fit, work out a nearby blank first. Standard practice from Beginner
+                    starts with 3×3 grids and moves to 4×4 at level 6. Each question lasts 16 seconds.
+                    This is independent Cognizant-style practice.
+                  </p>}
                   {gameId === 'switch2' && <p className="mt-3 text-sm leading-relaxed">
                     Number the top shapes from 1, left to right. For example, 3412 takes the third shape first,
                     then the fourth, first and second. On Hard and Expert, apply the white code first,
@@ -272,7 +280,7 @@ export default function GameArenaPlayPage() {
                   <p>Answers lock immediately after submission.</p>
                   <p>Question timers auto-submit on expiry.</p>
                   <p>Practice mode shows explanations after each answer.</p>
-                  <p>Adaptive mode changes difficulty gradually.</p>
+                  <p>{deductive ? 'Turn off progression to repeat one difficulty.' : 'Adaptive mode changes difficulty gradually.'}</p>
                 </div>
               </div>
             </CardContent>
@@ -316,10 +324,10 @@ export default function GameArenaPlayPage() {
               </div>
               <div className="flex items-center justify-between rounded-xl border border-border bg-background/70 p-3">
                 <div>
-                  <p className="text-sm font-medium">Adaptive difficulty</p>
-                  <p className="text-xs text-muted-foreground">3 correct increases, 2 missed reduces.</p>
+                  <p className="text-sm font-medium">{deductive ? 'Easy-to-hard progression' : 'Adaptive difficulty'}</p>
+                  <p className="text-xs text-muted-foreground">{deductive ? 'Advance at levels 4, 6, 9 and 12.' : '3 correct increases, 2 missed reduces.'}</p>
                 </div>
-                <Switch checked={adaptive} onCheckedChange={setAdaptive} aria-label="Toggle adaptive difficulty" />
+                <Switch checked={adaptive} onCheckedChange={setAdaptive} aria-label={deductive ? 'Toggle progression' : 'Toggle adaptive difficulty'} />
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div className="rounded-xl border border-border bg-background/70 p-3">

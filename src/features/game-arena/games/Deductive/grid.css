@@ -1,0 +1,77 @@
+.sw-game.ded-game {
+  background: #ededed;
+  color: #303237;
+  height: clamp(460px, calc(100dvh - 125px), 820px);
+}
+.sw-game.ded-game header {
+  background: #696969;
+}
+.sw-expanded .ded-game {
+  height: 100dvh;
+  min-height: 330px;
+}
+.ded-field {
+  container-type: size;
+  min-height: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-evenly;
+}
+.ded-field h2 {
+  font-size: clamp(16px, min(5.8cqw, 4.6cqh), 32px);
+  font-weight: 600;
+}
+.ded-grid {
+  display: grid;
+  gap: min(1cqh, 1cqw);
+}
+.ded-grid > div,
+.ded-options button {
+  width: min(20cqw, 15cqh);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  background: white;
+  box-shadow:
+    0 2px 6px #0002,
+    0 1px 1px #0003;
+  font: bold min(16cqw, 12cqh)/1 Arial;
+  color: #494d49;
+}
+.ded-field svg {
+  width: 75%;
+  height: 75%;
+}
+.ded-options {
+  display: flex;
+  gap: min(4cqw, 7cqh);
+}
+.ded-options button {
+  width: clamp(44px, min(19cqw, 13cqh), 108px);
+  border: 2px solid transparent;
+}
+.ded-options button:enabled:hover,
+.ded-options button:focus-visible {
+  outline: 3px solid #095dbb;
+  outline-offset: 2px;
+}
+.ded-options .ded-good {
+  border-color: #268142;
+  background: #e0ffde;
+}
+.ded-options .ded-bad {
+  border-color: #c92323;
+  background: #ffe3e3;
+}
+.ded-field p {
+  font-size: clamp(12px, min(3.5cqw, 3cqh), 17px);
+  font-weight: 500;
+  color: #464c52;
+}
+@container (max-width:780px) {
+  .ded-game header b {
+    display: none;
+  }
+}

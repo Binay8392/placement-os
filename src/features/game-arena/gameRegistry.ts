@@ -14,6 +14,7 @@ import { generateGeoSudoQuestion } from './games/GeoSudoChallenge/geoGenerator';
 import { generateGridQuestion } from './games/GridChallenge/gridGenerator';
 import { generateMotionQuestion } from './games/MotionChallenge/motionGenerator';
 import { generateOddoQuestion } from './games/OddoChallenge/oddoGenerator';
+import { generateDeductive } from './games/Deductive/generator';
 import { generateSwitch2 } from './games/Switch2/generator';
 import { generateSwitchQuestion } from './games/SwitchChallenge/switchGenerator';
 import { generateInductiveQuestion } from './games/InductiveChallenge/inductiveGenerator';
@@ -70,6 +71,11 @@ export const GAME_DEFINITIONS: Record<GameId, GameDefinition> = {
     icon: CircleDot,
     accent: 'destructive',
   },
+  deductive: {
+    id: 'deductive', name: 'Deductive Challenge', shortName: 'Deductive', route: '/game-arena/deductive',
+    description: 'Find the missing shape in increasingly difficult 3×3 and 4×4 grids.',
+    purpose: 'Deductive reasoning', icon: Grid3X3, accent: 'violet',
+  },
   switch2: {
     id: 'switch2', name: 'Switch 2', shortName: 'Switch 2', route: '/game-arena/switch2',
     description: 'Pick the number code that rearranges the top shapes into the bottom row.',
@@ -109,6 +115,7 @@ export const GAME_DEFINITIONS: Record<GameId, GameDefinition> = {
 
 export const GAME_ORDER: GameId[] = [
   'digit',
+  'deductive',
   'geo-sudo',
   'grid',
   'motion',
@@ -127,6 +134,7 @@ export const GAME_GENERATORS: Record<GameId, QuestionGenerator> = {
   oddo: generateOddoQuestion,
   switch: generateSwitchQuestion,
   switch2: generateSwitch2,
+  deductive: generateDeductive,
   inductive: generateInductiveQuestion,
   pattern: generatePatternQuestion,
 };
