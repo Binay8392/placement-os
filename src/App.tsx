@@ -55,6 +55,7 @@ const CodingLabHistoryPage = lazy(() => import("@/pages/CodingLabHistoryPage"));
 const CapgeminiPrepPage = lazy(() => import("@/pages/CapgeminiPrepPage"));
 
 // Game Arena Pages
+const MotionPlanningPage = lazy(() => import("@/pages/MotionPlanningPage"));
 const GameArenaPage = lazy(() => import("@/pages/GameArenaPage"));
 const GameArenaPlayPage = lazy(() => import("@/pages/GameArenaPlayPage"));
 const GameArenaAssessmentPage = lazy(() => import("@/pages/GameArenaAssessmentPage"));
@@ -135,6 +136,7 @@ function AppContent() {
           <Route path="/game-arena/assessment" element={<FirebaseProtectedRoute><GameArenaAssessmentPage /></FirebaseProtectedRoute>} />
           <Route path="/game-arena/assessment/run" element={<FirebaseProtectedRoute><GameArenaAssessmentRunPage /></FirebaseProtectedRoute>} />
           <Route path="/game-arena/results/:sessionId" element={<FirebaseProtectedRoute><GameArenaResultsPage /></FirebaseProtectedRoute>} />
+          <Route path="/game-arena/motion-planning" element={<FirebaseProtectedRoute><MotionPlanningPage /></FirebaseProtectedRoute>} />
           <Route path="/game-arena/:gameId" element={<FirebaseProtectedRoute><GameArenaPlayPage /></FirebaseProtectedRoute>} />
           <Route path="*" element={<NotFound />} />
         </Routes>

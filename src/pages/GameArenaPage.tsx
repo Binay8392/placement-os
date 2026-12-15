@@ -185,13 +185,27 @@ export default function GameArenaPage() {
             <div className="flex items-center justify-between gap-3">
               <div>
                 <h2 className="text-lg font-semibold tracking-tight">Game Library</h2>
-                <p className="text-sm text-muted-foreground">Ten playable cognitive games with generated questions.</p>
+                <p className="text-sm text-muted-foreground">Eleven cognitive games and timed challenges.</p>
               </div>
               <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
                 <Link to="/admin/game-arena">Admin config</Link>
               </Button>
             </div>
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              <Card className="border-primary/30 bg-primary/5">
+                <CardContent className="flex h-full flex-col gap-3 p-4">
+                  <div className="flex items-center justify-between">
+                    <Clock3 className="h-6 w-6 text-primary" />
+                    <Badge variant="outline">9 minutes</Badge>
+                  </div>
+                  <h3 className="text-sm font-semibold">Motion Planning</h3>
+                  <p className="text-xs text-muted-foreground">Slide blocks to clear the red ball’s path. Solve as many levels as you can before time runs out.</p>
+                  <p className="text-xs font-medium">Best · {Number(localStorage.getItem('motion-best:' + user?.uid) || 0)} levels solved</p>
+                  <Button asChild className="mt-auto min-h-11 w-full">
+                    <Link to="/game-arena/motion-planning">Start</Link>
+                  </Button>
+                </CardContent>
+              </Card>
               {GAME_ORDER.map((gameId) => {
                 const definition = GAME_DEFINITIONS[gameId];
                 const stats = calculateGameStats(attempts, gameId);
