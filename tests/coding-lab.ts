@@ -1,3 +1,4 @@
+import "./switch2";
 import assert from "node:assert/strict";
 import { validateCapgeminiPack } from "../src/features/coding-lab/data/capgeminiValidator";
 import { validateDsaMediumPack } from "../src/features/coding-lab/data/dsaMediumValidator";

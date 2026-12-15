@@ -4,11 +4,13 @@ export function useCountdown({
   seconds,
   resetKey,
   active,
+  paused = false,
   onExpire,
 }: {
   seconds: number;
   resetKey: string;
   active: boolean;
+  paused?: boolean;
   onExpire: () => void;
 }) {
   const [remaining, setRemaining] = useState(seconds);
@@ -28,6 +30,10 @@ export function useCountdown({
 
   useEffect(() => {
     if (!active) return undefined;
+    if (paused) {
+      const since = Date.now();
+      return () => { deadlineRef.current += Date.now() - since; };
+    }
 
     const tick = () => {
       const next = Math.max(0, Math.ceil((deadlineRef.current - Date.now()) / 1000));
@@ -41,7 +47,7 @@ export function useCountdown({
     tick();
     const intervalId = window.setInterval(tick, 250);
     return () => window.clearInterval(intervalId);
-  }, [active, resetKey]);
+  }, [active, paused, resetKey]);
 
   return remaining;
 }
