@@ -1,3 +1,4 @@
+import { LevelUp } from '../../components/LevelUp';
 import { useEffect, useState } from 'react';
 import { RotateCcw, Undo2, SkipForward, Timer, ArrowLeft } from 'lucide-react';
 import { PuzzleBoard } from './Board';
@@ -145,12 +146,7 @@ export default function MotionPlanning({ uid }: { uid: string }) {
           </div>
         </>
       ) : unlocked ? (
-        <div className="mp-unlock" role="status">
-          <small>
-            {moves} moves · Minimum {puzzle.solution.length}
-          </small>
-          Level {level + 1} Unlocked
-        </div>
+        <LevelUp level={level + 1} detail={moves + ' moves · Minimum ' + puzzle.solution.length} />
       ) : (
         <>
           <div className="mp-tools">

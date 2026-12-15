@@ -1,3 +1,4 @@
+import CognizantGames from './CognizantGames';
 import { useMemo, useState, type ElementType } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -92,6 +93,7 @@ export default function GameArenaPage() {
   return (
     <div className="dashboard-canvas min-h-full pb-24 md:pb-10">
       <div className="mx-auto max-w-[1600px] space-y-6 px-4 py-5 sm:px-6 sm:py-7 xl:px-8">
+        <CognizantGames />
         <motion.section
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
@@ -185,7 +187,7 @@ export default function GameArenaPage() {
             <div className="flex items-center justify-between gap-3">
               <div>
                 <h2 className="text-lg font-semibold tracking-tight">Game Library</h2>
-                <p className="text-sm text-muted-foreground">Eleven cognitive games and timed challenges.</p>
+                <p className="text-sm text-muted-foreground">Twelve cognitive games and timed challenges.</p>
               </div>
               <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
                 <Link to="/admin/game-arena">Admin config</Link>

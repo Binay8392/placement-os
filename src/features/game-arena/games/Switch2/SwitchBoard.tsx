@@ -1,3 +1,5 @@
+import { GridPairs } from '../InductiveReasoning/GridPairs';
+import { LevelUp } from '../../components/LevelUp';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Maximize, Pause, Play, Volume2, VolumeX, X } from 'lucide-react';
 import type { AnswerRecord, GameQuestion } from '../../types';
@@ -32,6 +34,7 @@ function Row({ symbols, label }: { symbols: Shape[]; label: string }) {
 
 interface Props {
   question: GameQuestion;
+  transition: boolean;
   level: number;
   count: number;
   hits: number;
@@ -47,6 +50,7 @@ interface Props {
 
 export function SwitchBoard({
   question,
+  transition,
   level,
   count,
   hits,
@@ -60,7 +64,8 @@ export function SwitchBoard({
   togglePause,
 }: Props) {
   const deductive = question.gameId === 'deductive';
-  const title = deductive ? 'Deductive Challenge' : 'Switch 2';
+  const reasoning = question.gameId === 'inductive-reasoning';
+  const title = reasoning ? 'Inductive Reasoning' : deductive ? 'Deductive Challenge' : 'Switch 2';
   const { source, first, target } = question.metadata as Puzzle;
   const [sound, setSound] = useState(true);
   const [expanded, setExpanded] = useState(false);
@@ -96,7 +101,7 @@ export function SwitchBoard({
   return (
     <section className={'sw-shell' + (expanded ? ' sw-expanded' : '')} aria-label={title}>
       {overall}
-      <div className={deductive ? 'sw-game ded-game' : 'sw-game'}>
+      <div className={reasoning ? 'sw-game pair-game' : deductive ? 'sw-game ded-game' : 'sw-game'}>
         <header>
           {togglePause && (
             <button disabled={locked} aria-label={paused ? 'Resume' : 'Pause'} onClick={togglePause}>
@@ -106,7 +111,7 @@ export function SwitchBoard({
           <button aria-label={sound ? 'Mute' : 'Enable sound'} onClick={() => setSound(!sound)}>
             {sound ? <Volume2 /> : <VolumeX />}
           </button>
-          <span title={count + ' levels'}>Level {level}</span>
+          <span title={count + ' levels'}>Level {transition ? level + 1 : level}</span>
           <div className="sw-meter">
             <div style={{ width: (100 * remaining) / question.timeLimit + '%' }} />
             <strong>{togglePause ? hits + ' correct' : level + ' / ' + count}</strong>
@@ -122,11 +127,16 @@ export function SwitchBoard({
             </button>
           )}
         </header>
-        {paused ? (
+        {reasoning && !transition && (
+          <div style={{ display: paused ? 'none' : 'contents' }}>
+            <GridPairs key={question.id} question={question} locked={locked} feedback={feedback} select={select} />
+          </div>
+        )}
+        {transition ? <LevelUp level={level + 1} detail={feedback?.isCorrect ? "Great work" : "Next round"} /> : paused ? (
           <button className="sw-resume" onClick={togglePause}>
             ▶ Resume level {level}
           </button>
-        ) : deductive ? (
+        ) : reasoning ? null : deductive ? (
           <DeductiveGrid question={question} feedback={feedback} locked={locked} select={select} />
         ) : (
           <div className="sw-field" key={question.id}>

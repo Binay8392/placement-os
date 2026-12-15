@@ -156,6 +156,7 @@ export function getRecommendations(results: GameResult[]) {
       digit: 'Practice numerical transformations and alternating arithmetic.',
       grid: 'Practice visual memory with short exposure windows.',
       motion: 'Practice spatial planning and shortest-path scanning.',
+      'inductive-reasoning': 'Compare repeated shapes, symmetry and row shifts in both examples.',
       deductive: 'Eliminate shapes already in the target row and column. Solve nearby cells first if needed.',
       switch2: 'Number the shapes from left to right after each switch.',
       switch: 'Practice chained transformation rules.',

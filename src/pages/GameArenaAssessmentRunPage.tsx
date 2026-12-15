@@ -37,6 +37,7 @@ const challengeComponents: Record<string, LazyExoticComponent<ComponentType<Chal
   grid: lazy(() => import('@/features/game-arena/games/GridChallenge/GridChallenge')),
   motion: lazy(() => import('@/features/game-arena/games/MotionChallenge/MotionChallenge')),
   oddo: lazy(() => import('@/features/game-arena/games/OddoChallenge/OddoChallenge')),
+  'inductive-reasoning': lazy(() => import('@/features/game-arena/components/GameSession').then(m => ({ default: m.GameSession }))),
   deductive: lazy(() => import('@/features/game-arena/games/Deductive/DeductiveChallenge')),
   switch2: lazy(() => import('@/features/game-arena/games/SwitchChallenge/SwitchChallenge')),
   switch: lazy(() => import('@/features/game-arena/games/SwitchChallenge/SwitchChallenge')),

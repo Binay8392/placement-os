@@ -162,17 +162,6 @@
   outline: 3px solid #17274c;
   z-index: 1;
 }
-.mp-unlock {
-  flex: 1;
-  display: grid;
-  align-content: center;
-  text-align: center;
-  gap: 10px;
-  background: linear-gradient(145deg, #132566, #008ad7);
-  font-size: clamp(24px, 4vw, 46px);
-  color: white;
-  font-weight: 600;
-}
 @media (max-width: 600px) {
   .mp-shell {
     margin: 0;

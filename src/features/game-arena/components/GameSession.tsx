@@ -1,6 +1,6 @@
 import { stage } from '../games/Deductive/generator';
 import { SwitchBoard } from '../games/Switch2/SwitchBoard';
-import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 import { CheckCircle2, XCircle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -61,6 +61,10 @@ export function GameSession({
   onAbort?: (result: GameResult | null) => void;
 }) {
   const initialDifficulty = difficulty || config.difficulty;
+  const visual = ['switch2', 'deductive', 'inductive-reasoning'].includes(config.id);
+  const [transition, setTransition] = useState(false);
+  const advanceTimer = useRef<number>();
+  useEffect(() => () => window.clearTimeout(advanceTimer.current), []);
   const totalQuestions = questionCount || config.questionCount;
   const seedRef = useRef(sessionSeed || `${config.id}-${Date.now()}`);
   const startedAtRef = useRef(Date.now());
@@ -144,16 +148,28 @@ export function GameSession({
       correct: isCorrect ? streaks.correct + 1 : 0,
       incorrect: !isCorrect ? streaks.incorrect + 1 : 0,
     };
-    const adjustedDifficulty = config.id === 'deductive' && adaptive
+    const adjustedDifficulty = (config.id === 'deductive' || config.id === 'inductive-reasoning') && adaptive
       ? stage(initialDifficulty, nextAnswers.length + 1)
       : adaptive
       ? adjustDifficulty(currentDifficulty, nextStreaks.correct, nextStreaks.incorrect)
       : currentDifficulty;
     setStreaks(adjustedDifficulty === currentDifficulty ? nextStreaks : { correct: 0, incorrect: 0 });
 
-    const delay = showExplanations ? 1200 : 320;
-    window.setTimeout(() => goNext(nextAnswers, adjustedDifficulty), delay);
+    const delay = showExplanations ? (config.id === 'inductive-reasoning' ? 2400 : 1200) : 320;
+    advanceTimer.current = window.setTimeout(() => {
+      if (!visual || mode === 'assessment' || nextAnswers.length >= totalQuestions) {
+        goNext(nextAnswers, adjustedDifficulty);
+        return;
+      }
+      setTransition(true);
+      advanceTimer.current = window.setTimeout(() => {
+        setTransition(false);
+        goNext(nextAnswers, adjustedDifficulty);
+      }, 950);
+    }, delay);
   }, [
+    visual,
+    totalQuestions,
     adaptive,
     initialDifficulty,
     answers,
@@ -198,8 +214,8 @@ export function GameSession({
     onExpire: () => submitAnswer(null, true),
   });
 
-  if (config.id === 'switch2' || config.id === 'deductive') {
-    return <SwitchBoard question={question} level={currentIndex+1} count={totalQuestions}
+  if (visual) {
+    return <SwitchBoard transition={transition} question={question} level={currentIndex+1} count={totalQuestions}
       hits={answers.filter(a=>a.isCorrect).length} remaining={remaining}
       locked={locked} paused={paused} feedback={showExplanations ? feedback : null}
       overall={overallSlot} choose={submitAnswer} exit={onAbort ? handleAbort : undefined}

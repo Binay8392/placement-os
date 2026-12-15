@@ -79,6 +79,10 @@ export const defaultGameConfigs: Record<GameId, GameConfig> = {
     questionCount: 10,
     enabled: true,
   },
+  'inductive-reasoning': {
+    id: 'inductive-reasoning', name: 'Inductive Reasoning', description: 'Choose two grids that share the examples’ rule.',
+    difficulty: 'beginner', timeLimit: 25, questionCount: 15, enabled: true,
+  },
   deductive: {
     id: 'deductive', name: 'Deductive Challenge', description: 'Find the missing shape.',
     difficulty: 'beginner', timeLimit: 16, questionCount: 15, enabled: true,
@@ -128,7 +132,7 @@ export const defaultAssessmentConfig: AssessmentConfig = {
   showAnswersDuringTest: false,
   fullscreenRecommended: true,
   adaptiveDifficulty: true,
-  gameOrder: ['digit', 'grid', 'motion', 'switch', 'switch2', 'deductive', 'geo-sudo', 'oddo', 'inductive', 'pattern'],
+  gameOrder: ['digit', 'grid', 'motion', 'switch', 'switch2', 'deductive', 'inductive-reasoning', 'geo-sudo', 'oddo', 'inductive', 'pattern'],
   gameConfigs: defaultGameConfigs,
   scoringWeights: defaultScoringWeights,
 };

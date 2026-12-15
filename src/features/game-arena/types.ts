@@ -12,6 +12,7 @@ export type GameId =
   | 'oddo'
   | 'switch'
   | 'deductive'
+  | 'inductive-reasoning'
   | 'switch2'
   | 'inductive'
   | 'pattern';

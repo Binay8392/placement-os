@@ -35,6 +35,7 @@ const challengeComponents: Record<string, LazyExoticComponent<ComponentType<Chal
   grid: lazy(() => import('@/features/game-arena/games/GridChallenge/GridChallenge')),
   motion: lazy(() => import('@/features/game-arena/games/MotionChallenge/MotionChallenge')),
   oddo: lazy(() => import('@/features/game-arena/games/OddoChallenge/OddoChallenge')),
+  'inductive-reasoning': lazy(() => import('@/features/game-arena/components/GameSession').then(m => ({ default: m.GameSession }))),
   deductive: lazy(() => import('@/features/game-arena/games/Deductive/DeductiveChallenge')),
   switch2: lazy(() => import('@/features/game-arena/games/SwitchChallenge/SwitchChallenge')),
   switch: lazy(() => import('@/features/game-arena/games/SwitchChallenge/SwitchChallenge')),
@@ -136,9 +137,9 @@ export default function GameArenaPlayPage() {
   const { user } = useFirebaseAuth();
   const [arenaConfig] = useState(() => getArenaConfig());
   const [attempts] = useState(() => getGameAttempts());
-  const deductive = gameId === 'deductive';
-  const [difficulty, setDifficulty] = useState<Difficulty>(deductive ? 'beginner' : 'medium');
-  const [mode, setMode] = useState<GameMode>(deductive || gameId === 'switch2' ? 'standard' : 'quick');
+  const progressive = gameId === 'deductive' || gameId === 'inductive-reasoning';
+  const [difficulty, setDifficulty] = useState<Difficulty>(progressive ? 'beginner' : 'medium');
+  const [mode, setMode] = useState<GameMode>(progressive || gameId === 'switch2' ? 'standard' : 'quick');
   const [adaptive, setAdaptive] = useState(true);
   const [started, setStarted] = useState(false);
   const [countdown, setCountdown] = useState<number | null>(null);
@@ -242,7 +243,11 @@ export default function GameArenaPlayPage() {
                   </Badge>
                   <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{definition.name}</h1>
                   <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">{definition.description}</p>
-                  {deductive && <p className="mt-3 max-w-2xl text-sm leading-relaxed">
+                  {gameId === 'inductive-reasoning' && <p className="mt-3 text-sm leading-relaxed">
+                    Study the two example grids. Select two of A–D that follow the same rule and confirm your pair.
+                    Look for repeated shapes, reflections and shifts as levels increase.
+                  </p>}
+                  {gameId === 'deductive' && <p className="mt-3 max-w-2xl text-sm leading-relaxed">
                     Each shape belongs exactly once in every row and column. Choose the shape for the question mark.
                     If two choices fit, work out a nearby blank first. Standard practice from Beginner
                     starts with 3×3 grids and moves to 4×4 at level 6. Each question lasts 16 seconds.
@@ -280,7 +285,7 @@ export default function GameArenaPlayPage() {
                   <p>Answers lock immediately after submission.</p>
                   <p>Question timers auto-submit on expiry.</p>
                   <p>Practice mode shows explanations after each answer.</p>
-                  <p>{deductive ? 'Turn off progression to repeat one difficulty.' : 'Adaptive mode changes difficulty gradually.'}</p>
+                  <p>{progressive ? 'Turn off progression to repeat one difficulty.' : 'Adaptive mode changes difficulty gradually.'}</p>
                 </div>
               </div>
             </CardContent>
@@ -324,10 +329,10 @@ export default function GameArenaPlayPage() {
               </div>
               <div className="flex items-center justify-between rounded-xl border border-border bg-background/70 p-3">
                 <div>
-                  <p className="text-sm font-medium">{deductive ? 'Easy-to-hard progression' : 'Adaptive difficulty'}</p>
-                  <p className="text-xs text-muted-foreground">{deductive ? 'Advance at levels 4, 6, 9 and 12.' : '3 correct increases, 2 missed reduces.'}</p>
+                  <p className="text-sm font-medium">{progressive ? 'Easy-to-hard progression' : 'Adaptive difficulty'}</p>
+                  <p className="text-xs text-muted-foreground">{progressive ? 'Advance at levels 4, 6, 9 and 12.' : '3 correct increases, 2 missed reduces.'}</p>
                 </div>
-                <Switch checked={adaptive} onCheckedChange={setAdaptive} aria-label={deductive ? 'Toggle progression' : 'Toggle adaptive difficulty'} />
+                <Switch checked={adaptive} onCheckedChange={setAdaptive} aria-label={progressive ? 'Toggle progression' : 'Toggle adaptive difficulty'} />
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div className="rounded-xl border border-border bg-background/70 p-3">

@@ -1,0 +1,135 @@
+.sw-game.pair-game {
+  background: #f6f7fc;
+  color: #202947;
+  height: clamp(490px, calc(100dvh - 135px), 820px);
+}
+.pair-game header {
+  background: #232552;
+}
+.pair-field {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 36% 1fr;
+  grid-template-rows: 1fr auto;
+  container-type: size;
+  padding: 12px;
+  gap: 12px;
+  text-align: center;
+}
+.pair-examples,
+.pair-choices {
+  background: #e8eaf6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border-radius: 14px;
+  padding: 12px 0;
+}
+.pair-choices {
+  background: #eef1f8;
+}
+.pair-field h2 {
+  font-size: clamp(14px, 2.3cqw, 23px);
+  font-weight: 700;
+}
+.pair-examples > div,
+.pair-choices > div {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  width: 100%;
+}
+.pair-choices > div {
+  grid-template-columns: 1fr 1fr;
+}
+.pair-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+  width: min(20cqw, 30cqh, 164px);
+  aspect-ratio: 1;
+}
+.pair-grid > span {
+  display: grid;
+  place-items: center;
+  background: white;
+  border: 1px solid #c8cfe2;
+  border-radius: 4px;
+}
+.pair-grid svg {
+  width: 88%;
+  height: 88%;
+}
+.pair-choices button {
+  position: relative;
+  border: 3px solid transparent;
+  padding: 6px;
+  border-radius: 12px;
+}
+.pair-choices b {
+  position: absolute;
+  left: -22px;
+  top: -4px;
+  background: #373f5b;
+  color: white;
+  border-radius: 50%;
+  width: 23px;
+  font-size: 14px;
+  line-height: 23px;
+}
+.pair-choices button[aria-pressed='true'] {
+  border-color: #5642df;
+  background: #d4ceff;
+}
+.pair-choices button.pair-hit {
+  border-color: #15803d;
+  background: #c9f5de;
+}
+.pair-choices button.pair-miss {
+  border-color: #ba1948;
+  background: #ffd4df;
+}
+.pair-field footer {
+  grid-column: 1/-1;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+}
+.pair-field footer button {
+  padding: 11px 22px;
+  border-radius: 12px;
+  background: #4934ce;
+  color: white;
+}
+.pair-field footer button:disabled {
+  background: #58627b;
+}
+@container (max-width:680px) {
+  .pair-game header b {
+    display: none;
+  }
+  .pair-field {
+    grid-template-columns: 1fr;
+    grid-template-rows: 32% 1fr auto;
+    gap: 6px;
+    padding: 6px;
+  }
+  .pair-examples,
+  .pair-choices {
+    padding: 4px;
+  }
+  .pair-examples > div {
+    grid-template-columns: 1fr 1fr;
+  }
+  .pair-grid {
+    width: min(30cqw, 19cqh);
+  }
+  .pair-choices button {
+    padding: 2px;
+  }
+  .pair-field footer {
+    font-size: 12px;
+  }
+}
