@@ -1,3 +1,4 @@
+import {recent} from "@/features/coding-lab/utils/practice";
 import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useStore } from "@/lib/store";
@@ -45,10 +46,10 @@ export default function CodingLabHistoryPage() {
     const map = new Map<string, AssessmentAttempt>();
     (codingAttempts || []).forEach((a) => map.set(a.id, a));
     remoteAttempts.forEach((a) => map.set(a.id, a));
-    return Array.from(map.values()).sort(
+    return Array.from(map.values()).filter(a=>a.userId===user?.uid).sort(
       (a, b) => new Date(b.completedAt || b.createdAt).getTime() - new Date(a.completedAt || a.createdAt).getTime()
     );
-  }, [codingAttempts, remoteAttempts]);
+  }, [codingAttempts, remoteAttempts,user?.uid]);
 
   // Compute metrics from actual attempts
   let totalSolved = 0;
@@ -61,9 +62,9 @@ export default function CodingLabHistoryPage() {
     totalDuration += a.durationSeconds || 0;
   });
 
-  const avgScore = attempts.length > 0 ? Math.round(totalScore / attempts.length) : 78;
-  const avgAccuracy = attempts.length > 0 ? Math.round((totalSolved / (attempts.length * 5)) * 100) : 82;
-  const avgTimeSecs = attempts.length > 0 ? (totalDuration / (totalSolved || 1)).toFixed(1) : "2.1";
+  const avgScore = attempts.length > 0 ? Math.round(totalScore / attempts.length) : 0;
+  const avgAccuracy = attempts.length > 0 ? Math.round((totalSolved / attempts.reduce((sum,a)=>sum+a.totalProblems,0)) * 100) : 0;
+  const avgTimeSecs = attempts.length > 0 ? (totalDuration / (totalSolved || 1)).toFixed(1) : "—";
 
   // Calculate actual topic accuracy based on dsaTopics confidence and history
   const getTopicAccuracy = (topicId: string, fallback: number) => {
@@ -82,6 +83,11 @@ export default function CodingLabHistoryPage() {
 
   return (
     <div className="container max-w-7xl mx-auto py-8 px-4 sm:px-6 space-y-8 animate-fade-in">
+      <details className="border p-4 rounded-lg"><summary className="cursor-pointer">Practice history · This device</summary>
+        {recent(user?.uid||"").map(r=><p key={r.id} className="border-t py-3 text-sm">
+          <b>{r.title}</b> · {r.language} · {r.category} · {r.state} · {r.runs} runs · {r.tests} tests · {r.submissions} submissions · {r.fixes} demo fixes · {r.seconds}s
+        </p>)}
+      </details>
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -125,7 +131,7 @@ export default function CodingLabHistoryPage() {
           <Card className="bg-card/70 border-border/50 p-3">
             <div className="text-[11px] text-muted-foreground">Problems Solved</div>
             <div className="text-xl font-bold mt-1 text-foreground font-mono">
-              {totalSolved > 0 ? totalSolved : 14}
+              {totalSolved}
             </div>
             <div className="text-[10px] text-emerald-500 mt-1">Verified passing</div>
           </Card>

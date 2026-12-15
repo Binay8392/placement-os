@@ -153,9 +153,10 @@ export default function Dashboard() {
     applications,
     profile,
     toggleTaskStatus,
-    codingAttempts,
+    codingAttempts: allCodingAttempts,
   } = useStore();
   const { user } = useFirebaseAuth();
+  const codingAttempts=allCodingAttempts?.filter(a=>a.userId===user?.uid);
   const { allProgress } = useDSAProgress(user?.uid);
   const dsaVideoMetrics = useDSAContinueLearning(allProgress);
 
@@ -604,6 +605,9 @@ export default function Dashboard() {
               <p className="text-xs text-muted-foreground line-clamp-1">
                 AI progressive coach, timed mocks, and Capgemini-style tests
               </p>
+              <Link className="block text-sm text-primary hover:underline" to="/coding-lab/capgemini">
+                Capgemini practice · {Object.keys(JSON.parse(localStorage.getItem("preptrack_capg_answers:"+user?.uid)||"{}")).length}/80 attempted
+              </Link>
               <Progress value={Math.min(100, (codingAttempts?.length || 0) * 20)} className="h-1.5 mt-2" />
               <Button asChild variant="link" className="mt-2 h-auto p-0">
                 <Link to="/coding-lab">

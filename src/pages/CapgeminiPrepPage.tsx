@@ -60,8 +60,14 @@ export default function CapgeminiPrepPage() {
   const [searchQuery, setSearchQuery] = useState("");
 
   // User answers state (questionId -> selectedOptionId)
+  const answerKey="preptrack_capg_answers:"+user?.uid;
+  const mocks=useStore(s=>s.codingAttempts?.filter(a=>a.userId===user?.uid && a.assessmentTitle==="Capgemini Technical Mock").length);
+  const [bookmarks,setBookmarks]=useState<string[]>(()=>JSON.parse(localStorage.getItem(answerKey+":stars")||"[]"));
+  const [status,setStatus]=useState("All progress");
+  const [language,setLanguage]=useState("All languages");
+  const [queries,setQueries]=useState<Record<string,string>>({});
   const [userAnswers, setUserAnswers] = useState<Record<string, string>>(() => {
-    const saved = localStorage.getItem("preptrack_capg_answers");
+    const saved = localStorage.getItem(answerKey);
     return saved ? JSON.parse(saved) : {};
   });
 
@@ -71,7 +77,7 @@ export default function CapgeminiPrepPage() {
   const handleSelectAnswer = (questionId: string, optionId: string) => {
     const updated = { ...userAnswers, [questionId]: optionId };
     setUserAnswers(updated);
-    localStorage.setItem("preptrack_capg_answers", JSON.stringify(updated));
+    localStorage.setItem(answerKey, JSON.stringify(updated));
 
     // Automatically expand explanation after answering
     setExpandedExplanations((prev) => ({ ...prev, [questionId]: true }));
@@ -87,13 +93,19 @@ export default function CapgeminiPrepPage() {
   const handleResetProgress = () => {
     setUserAnswers({});
     setExpandedExplanations({});
-    localStorage.removeItem("preptrack_capg_answers");
+    localStorage.removeItem(answerKey);
     toast({ title: "Practice progress reset" });
   };
 
   // Filter questions
   const filteredQuestions = useMemo(() => {
     return CAPGEMINI_QUESTION_PACK.filter((q) => {
+      const answer=userAnswers[q.id];
+      if(status==="Bookmarked"&&!bookmarks.includes(q.id))return false;
+      if(status==="Solved"&&answer!==q.correctAnswer)return false;
+      if(status==="Unsolved"&&answer===q.correctAnswer)return false;
+      if(status==="Incorrect"&&(!answer||answer===q.correctAnswer))return false;
+      if(language!=="All languages"&&language!==q.language&&!(language==="sql"&&q.category==="dbms-sql")&&!q.codingDetails?.starterCode?.[language])return false;
       if (selectedCategory !== "all" && q.category !== selectedCategory) return false;
       if (selectedType !== "all" && q.type !== selectedType) return false;
       if (selectedDifficulty !== "all" && q.difficulty !== selectedDifficulty) return false;
@@ -107,7 +119,7 @@ export default function CapgeminiPrepPage() {
       }
       return true;
     });
-  }, [selectedCategory, selectedType, selectedDifficulty, searchQuery]);
+  }, [selectedCategory, selectedType, selectedDifficulty, searchQuery,status,language,bookmarks,userAnswers]);
 
   // Performance metrics
   const totalAttempted = Object.keys(userAnswers).length;
@@ -192,13 +204,13 @@ export default function CapgeminiPrepPage() {
             Capgemini Placement Preparation Pack
           </h1>
           <p className="text-xs sm:text-sm text-muted-foreground mt-1 max-w-3xl">
-            Master 73 original enterprise-grade technical challenges, output-prediction traps, live debugging drills, SQL writing queries, and scenario-based AI/GenAI assessments.
+            Master 80 original enterprise-grade technical challenges, output-prediction traps, live debugging drills, SQL writing queries, and scenario-based AI/GenAI assessments.
           </p>
         </div>
 
         <div className="flex items-center gap-2 self-start sm:self-auto">
           <Button
-            onClick={() => navigate("/coding-lab/assessment")}
+            onClick={() => navigate("/coding-lab/capgemini/mock")}
             className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold gap-1.5 shadow-sm"
             size="sm"
           >
@@ -282,6 +294,19 @@ export default function CapgeminiPrepPage() {
         <Progress value={progressPercent} className="h-2" />
       </div>
 
+      <section className="p-4 rounded-lg border space-y-3 text-sm">
+        <h2 className="font-semibold">{totalCorrect} solved · {mocks||0} mocks completed</h2>
+        <div className="flex gap-4 flex-wrap">{["coding","debugging","output-prediction","dsa","dbms-sql","ai-genai"].map(group=>{
+          const rows=CAPGEMINI_QUESTION_PACK.filter(q=>(q.type===group||q.category===group)&&userAnswers[q.id]);
+          const hits=rows.filter(q=>userAnswers[q.id]===q.correctAnswer).length;
+          return <span key={group}>{group} · {group==="coding"?hits+" self-reviewed":rows.length?Math.round(100*hits/rows.length)+"%":"—"}</span>
+        })}</div>
+        <div>Revise {CAPGEMINI_QUESTION_PACK.filter(q=>userAnswers[q.id]&&userAnswers[q.id]!==q.correctAnswer).slice(0,4).map(q=>q.topic).join(", ")||"· No missed questions yet"}</div>
+        <div className="flex gap-3 flex-wrap">
+          <select aria-label="Progress" className="bg-background border p-2 rounded" value={status} onChange={e=>setStatus(e.target.value)}>{["All progress","Solved","Unsolved","Incorrect","Bookmarked"].map(x=><option key={x}>{x}</option>)}</select>
+          <select aria-label="Language" className="bg-background border p-2 rounded" value={language} onChange={e=>setLanguage(e.target.value)}>{["All languages","cpp","java","python","javascript","sql"].map(x=><option key={x}>{x}</option>)}</select>
+        </div>
+      </section>
       {/* Search & Filter Toolbar */}
       <div className="space-y-3">
         <div className="flex flex-col md:flex-row items-stretch md:items-center gap-3">
@@ -362,7 +387,7 @@ export default function CapgeminiPrepPage() {
                 setSelectedCategory("all");
                 setSelectedType("all");
                 setSelectedDifficulty("all");
-                setSearchQuery("");
+                setSearchQuery("");setStatus("All progress");setLanguage("All languages");
               }}
               className="mt-2 text-xs"
             >
@@ -384,6 +409,10 @@ export default function CapgeminiPrepPage() {
                       <span className="text-xs font-mono font-semibold text-muted-foreground">
                         #{idx + 1}
                       </span>
+                      <button aria-label={"Bookmark "+q.title} aria-pressed={bookmarks.includes(q.id)} className="text-xl" onClick={()=>{
+                        const next=bookmarks.includes(q.id)?bookmarks.filter(id=>id!==q.id):[...bookmarks,q.id];
+                        setBookmarks(next);localStorage.setItem(answerKey+":stars",JSON.stringify(next));
+                      }}>{bookmarks.includes(q.id)?"★":"☆"}</button>
                       {getTypeBadge(q.type)}
                       {getDifficultyBadge(q.difficulty)}
                       <Badge variant="outline" className="text-[10px]">
@@ -447,7 +476,7 @@ export default function CapgeminiPrepPage() {
                         </div>
                         <Button
                           size="sm"
-                          onClick={() => navigate("/coding-lab/workspace/debug-cpp-01")}
+                          onClick={() => navigate("/coding-lab/practice?problem="+q.id)}
                           className="h-7 text-xs bg-primary hover:bg-primary/90 text-primary-foreground gap-1"
                         >
                           <Code2 className="w-3.5 h-3.5" />
@@ -490,34 +519,21 @@ export default function CapgeminiPrepPage() {
                     </div>
                   )}
 
-                  {/* SQL Question Reveal Section */}
-                  {q.type === "sql" && (
-                    <div className="space-y-2 pt-1">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handleToggleExplanation(q.id)}
-                        className="h-7 text-xs gap-1 border-border/60"
-                      >
-                        <Terminal className="w-3.5 h-3.5 text-amber-400" />
-                        <span>{isExpanded ? "Hide SQL Query Solution" : "Reveal SQL Query Solution"}</span>
-                      </Button>
-                      {isExpanded && (
-                        <div className="font-mono text-xs bg-[#121214] border border-amber-500/30 rounded-lg p-3 text-emerald-400 whitespace-pre-wrap">
-                          {q.correctAnswer}
-                        </div>
-                      )}
-                    </div>
-                  )}
+                  {q.type==="sql" && <div className="space-y-2">
+                    <textarea aria-label="Write SQL" className="w-full border rounded bg-background p-3 font-mono" value={queries[q.id]||""} onChange={e=>setQueries({...queries,[q.id]:e.target.value})}/>
+                    <Button disabled={!queries[q.id]?.trim()} onClick={()=>handleSelectAnswer(q.id,"review")}>Compare with reference</Button>
+                    {isExpanded&&<><pre className="whitespace-pre-wrap">{q.correctAnswer}</pre>
+                      <Button variant="outline" onClick={()=>handleSelectAnswer(q.id,q.correctAnswer)}>My query is equivalent</Button></>}
+                  </div>}
 
                   {/* Explanation Toggle & Detailed Breakdown */}
                   <div className="pt-2 border-t border-border/40">
                     <button
-                      onClick={() => handleToggleExplanation(q.id)}
+                      disabled={!isAnswered} onClick={() => handleToggleExplanation(q.id)}
                       className="flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline"
                     >
                       {isExpanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
-                      <span>{isExpanded ? "Hide Detailed Explanation & Interview Takeaway" : "View Explanation & Interview Takeaway"}</span>
+                      <span>{isExpanded ? "Hide Detailed Explanation & Interview Takeaway" : "Review after attempting"}</span>
                     </button>
 
                     {isExpanded && (

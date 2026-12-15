@@ -38,6 +38,8 @@ export const AssessmentTimer: React.FC<AssessmentTimerProps> = ({
 
   const warned10MinRef = useRef(false);
   const warned5MinRef = useRef(false);
+  const expire = useRef(onTimeExpired);
+  expire.current=onTimeExpired;
   const expiredRef = useRef(false);
 
   useEffect(() => {
@@ -85,12 +87,12 @@ export const AssessmentTimer: React.FC<AssessmentTimerProps> = ({
           description: "Submitting your assessment now...",
           variant: "destructive",
         });
-        onTimeExpired();
+        expire.current();
       }
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [attemptId, isCompleted, onTimeExpired, onTick, storageKey, toast]);
+  }, [attemptId, isCompleted, onTick, storageKey, toast]);
 
   const minutes = Math.floor(remainingSeconds / 60);
   const seconds = remainingSeconds % 60;

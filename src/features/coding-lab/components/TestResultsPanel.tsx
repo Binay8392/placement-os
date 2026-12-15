@@ -21,6 +21,8 @@ import {
 interface TestResultsPanelProps {
   result: ExecutionResult | null;
   isRunning?: boolean;
+  declared?:string;
+  onRunTest?:(test:TestCase)=>void;
   customTests?: TestCase[];
   onAddCustomTest?: (test: TestCase) => void;
   onDeleteCustomTest?: (testId: string) => void;
@@ -31,7 +33,7 @@ interface TestResultsPanelProps {
 export const TestResultsPanel: React.FC<TestResultsPanelProps> = ({
   result,
   isRunning = false,
-  customTests = [],
+  customTests = [],declared,onRunTest,
   onAddCustomTest,
   onDeleteCustomTest,
   onClearCustomTests,
@@ -41,20 +43,24 @@ export const TestResultsPanel: React.FC<TestResultsPanelProps> = ({
   const [activeView, setActiveView] = useState<"tests" | "custom" | "console" | "complexity">("tests");
 
   // Custom test inputs state
+  const [editing,setEditing]=useState("");
   const [customInput, setCustomInput] = useState("");
   const [customExpected, setCustomExpected] = useState("");
 
+  React.useEffect(()=>{
+    if(result){setSelectedTab(0);setActiveView("tests")}
+  },[result]);
   const handleCreateCustomTest = (e: React.FormEvent) => {
     e.preventDefault();
     if (!customInput.trim()) return;
     const newTest: TestCase = {
-      id: `custom-${Date.now()}`,
+      id: editing||`custom-${Date.now()}`,
       input: customInput.trim(),
       expectedOutput: customExpected.trim() || "[Custom Validation]",
       explanation: "User-defined custom test case",
     };
     onAddCustomTest?.(newTest);
-    setCustomInput("");
+    setEditing("");setCustomInput("");
     setCustomExpected("");
   };
 
@@ -83,7 +89,7 @@ export const TestResultsPanel: React.FC<TestResultsPanelProps> = ({
     return (
       <div className="flex flex-col items-center justify-center h-full p-8 text-muted-foreground gap-3 bg-[#18181b]">
         <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-        <span className="text-xs font-mono">Running test cases through execution sandbox...</span>
+        <span className="text-xs font-mono">Running demo checks...</span>
       </div>
     );
   }
@@ -95,6 +101,7 @@ export const TestResultsPanel: React.FC<TestResultsPanelProps> = ({
 
   return (
     <div className="flex flex-col h-full bg-[#18181b] border-t border-border/50 text-foreground overflow-hidden">
+      <div role="status" className="text-xs px-3 pt-1 text-amber-300">Demo · Pattern checks only. Output is simulated. Runtime and memory unavailable.</div>
       {/* Panel Top Navigation Bar */}
       <div className="flex items-center justify-between px-3 py-2 bg-[#202023] border-b border-[#2e2e32] select-none text-xs">
         <div className="flex items-center gap-1.5 overflow-x-auto">
@@ -150,9 +157,9 @@ export const TestResultsPanel: React.FC<TestResultsPanelProps> = ({
           <div className="flex items-center gap-3 shrink-0">
             <div className="flex items-center gap-1 text-[11px] text-muted-foreground font-mono">
               <Clock className="w-3 h-3 text-muted-foreground/70" />
-              <span>{result.executionTimeMs} ms</span>
+              <span>Check {result.executionTimeMs} ms</span>
             </div>
-            {result.memoryKb && (
+            {Boolean(result.memoryKb) && (
               <div className="hidden sm:flex items-center gap-1 text-[11px] text-muted-foreground font-mono">
                 <Cpu className="w-3 h-3 text-muted-foreground/70" />
                 <span>{(result.memoryKb / 1024).toFixed(1)} MB</span>
@@ -178,7 +185,7 @@ export const TestResultsPanel: React.FC<TestResultsPanelProps> = ({
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={onClearCustomTests}
+                  onClick={()=>{setEditing("");onClearCustomTests()}}
                   className="h-7 text-xs text-muted-foreground hover:text-rose-400"
                 >
                   Clear All
@@ -217,7 +224,7 @@ export const TestResultsPanel: React.FC<TestResultsPanelProps> = ({
                     className="h-7 px-3 text-xs bg-primary hover:bg-primary/90 text-primary-foreground font-medium"
                   >
                     <Plus className="w-3.5 h-3.5 mr-1" />
-                    <span>Add Custom Test</span>
+                    <span>{editing?"Save changes":"Add custom test"}</span>
                   </Button>
                 </div>
               </form>
@@ -246,6 +253,8 @@ export const TestResultsPanel: React.FC<TestResultsPanelProps> = ({
                         {ct.expectedOutput}
                       </div>
                     </div>
+                    <button className="p-2" onClick={()=>{setEditing(ct.id);setCustomInput(ct.input);setCustomExpected(ct.expectedOutput)}}>Edit</button>
+                    <button className="p-2" disabled={isRunning} onClick={()=>{setActiveView("tests");setSelectedTab(0);onRunTest?.(ct)}}>Run</button>
                     {onDeleteCustomTest && (
                       <Button
                         variant="ghost"
@@ -298,19 +307,19 @@ export const TestResultsPanel: React.FC<TestResultsPanelProps> = ({
             <div className="p-3 bg-[#121214] border border-[#2d2d31] rounded-lg space-y-2">
               <h4 className="font-semibold text-foreground text-xs flex items-center gap-1.5">
                 <Layers className="w-3.5 h-3.5 text-primary" />
-                <span>Complexity Benchmarks</span>
+                <span>Complexity targets · Your estimate {declared||"—"}</span>
               </h4>
               <div className="grid grid-cols-2 gap-3 text-xs">
                 <div className="p-2 bg-[#18181b] border border-[#2e2e32] rounded">
                   <div className="text-muted-foreground text-[10px] uppercase">Target Time Complexity</div>
                   <div className="text-foreground font-mono font-bold mt-0.5">
-                    {expectedComplexity?.time || "O(n) or O(log n)"}
+                    {expectedComplexity?.time || "Unspecified"}
                   </div>
                 </div>
                 <div className="p-2 bg-[#18181b] border border-[#2e2e32] rounded">
                   <div className="text-muted-foreground text-[10px] uppercase">Target Space Complexity</div>
                   <div className="text-foreground font-mono font-bold mt-0.5">
-                    {expectedComplexity?.space || "O(1) auxiliary"}
+                    {expectedComplexity?.space || "Unspecified"}
                   </div>
                 </div>
               </div>
@@ -349,7 +358,7 @@ export const TestResultsPanel: React.FC<TestResultsPanelProps> = ({
                       ) : (
                         <XCircle className="w-3.5 h-3.5 text-rose-500 shrink-0" />
                       )}
-                      <span>Case {idx + 1}</span>
+                      <span>{tc.testCaseId.startsWith("custom-")?"Custom":"Sample"} {idx+1}</span>
                     </button>
                   ))}
 
@@ -397,7 +406,7 @@ export const TestResultsPanel: React.FC<TestResultsPanelProps> = ({
                     </div>
 
                     <div className="flex items-center justify-between text-[11px] text-muted-foreground pt-1">
-                      <span>Execution: {currentTestCase.executionTimeMs} ms</span>
+                      <span>Demo · {result?.status}</span>
                       <span className={currentTestCase.passed ? "text-emerald-400 font-medium" : "text-rose-400 font-semibold"}>
                         {currentTestCase.passed ? "Passed" : "Wrong Answer"}
                       </span>

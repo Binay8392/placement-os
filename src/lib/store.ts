@@ -810,6 +810,8 @@ export const useStore = create<AppState>()(
       codingAttempts: [],
       recordCodingAttempt: (attempt: AssessmentAttempt) => set((state) => {
         const updatedAttempts = [attempt, ...(state.codingAttempts || [])];
+        // Choice-based mocks are history, not LeetCode submissions.
+        if (attempt.format === "choice") return { codingAttempts: updatedAttempts };
 
         // Directly sync solved problems with dsaTopics
         const updatedDSATopics = state.dsaTopics.map((topic) => {

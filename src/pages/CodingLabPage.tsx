@@ -1,3 +1,4 @@
+import {useFirebaseAuth} from "@/hooks/useFirebaseAuth";
 import React from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useStore } from "@/lib/store";
@@ -25,7 +26,9 @@ import { Badge } from "@/components/ui/badge";
 
 export default function CodingLabPage() {
   const navigate = useNavigate();
-  const { codingAttempts, dsaTopics } = useStore();
+  const {user}=useFirebaseAuth();
+  const { codingAttempts:allAttempts, dsaTopics } = useStore();
+  const codingAttempts=allAttempts?.filter(a=>a.userId===user?.uid);
 
   // Calculate actual user statistics
   const totalAttempts = codingAttempts?.length || 0;
@@ -39,9 +42,9 @@ export default function CodingLabPage() {
     totalDurationSecs += attempt.durationSeconds || 0;
   });
 
-  const averageScore = totalAttempts > 0 ? Math.round(totalScoreSum / totalAttempts) : 78;
-  const debuggingAccuracy = totalAttempts > 0 ? Math.round((totalProblemsSolved / (totalAttempts * 5)) * 100) : 84;
-  const averageTimeSecs = totalAttempts > 0 ? (totalDurationSecs / (totalProblemsSolved || 1)).toFixed(1) : "2.4";
+  const averageScore = totalAttempts > 0 ? Math.round(totalScoreSum / totalAttempts) : 0;
+  const debuggingAccuracy = totalAttempts > 0 ? Math.round((totalProblemsSolved / codingAttempts.reduce((sum,a)=>sum+a.totalProblems,0)) * 100) : 0;
+  const averageTimeSecs = totalAttempts > 0 ? (totalDurationSecs / (totalProblemsSolved || 1)).toFixed(1) : "—";
 
   // Identify student's weak topic based on dsaTopics & attempts
   const weakTopic =
@@ -113,7 +116,7 @@ export default function CodingLabPage() {
             <CardContent className="p-4">
               <div className="text-xs text-muted-foreground font-medium">Problems Solved</div>
               <div className="text-2xl font-bold mt-1 text-foreground font-mono">
-                {totalProblemsSolved > 0 ? totalProblemsSolved : 12}
+                {totalProblemsSolved}
               </div>
               <div className="text-[11px] text-emerald-500 mt-1 flex items-center gap-1">
                 <CheckCircle2 className="w-3 h-3" />
@@ -212,13 +215,13 @@ export default function CodingLabPage() {
                 <Badge className="bg-amber-500/20 text-amber-400 border-amber-500/40 text-[10px] font-semibold uppercase">
                   Featured Placement Pack
                 </Badge>
-                <span className="text-xs text-muted-foreground">• 73 Original Questions</span>
+                <span className="text-xs text-muted-foreground">• 80 Practice Questions</span>
               </div>
               <h3 className="text-lg sm:text-xl font-bold text-foreground">
                 Capgemini Placement Preparation Pack
               </h3>
               <p className="text-xs sm:text-sm text-muted-foreground max-w-2xl leading-relaxed">
-                Comprehensive technical question bank including 11 debugging drills, 14 output-prediction traps, 10 original coding challenges, 5 SQL writing tasks, and scenario-based AI/GenAI assessments.
+                Comprehensive technical question bank including 12 debugging drills, 14 output-prediction traps, 10 original coding challenges, 5 SQL writing tasks, and scenario-based AI/GenAI assessments.
               </p>
             </div>
           </div>

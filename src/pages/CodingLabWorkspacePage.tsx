@@ -1,3 +1,5 @@
+import {getCapgeminiQuestionById} from "@/features/coding-lab/data/capgemini";
+import {savePractice,Practice} from "@/features/coding-lab/utils/practice";
 import React, { useState, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { PROBLEM_BANK } from "@/features/coding-lab/data/problemBank";
@@ -101,9 +103,14 @@ export default function CodingLabWorkspacePage() {
     return PROBLEM_BANK;
   }, [categoryFilter]);
 
-  const [currentProblemIndex, setCurrentProblemIndex] = useState(0);
+  const [currentProblemIndex, setCurrentProblemIndex] = useState(()=>Math.max(0,problemList.findIndex(p=>p.id===searchParams.get("problem"))));
   const currentProblem: DebuggingProblem = problemList[currentProblemIndex] || problemList[0];
 
+  const uid=user?.uid||"";
+  const pack=getCapgeminiQuestionById(currentProblem.id);
+  const draftKey="draft:"+uid+":"+currentProblem.id;
+  const attempt=React.useRef<Practice>();
+  const [review,setReview]=useState(false);
   const [code, setCode] = useState(currentProblem.buggyCode);
   const [language, setLanguage] = useState<Language>(currentProblem.language);
   const [isRunning, setIsRunning] = useState(false);
@@ -115,7 +122,7 @@ export default function CodingLabWorkspacePage() {
 
   // Custom Test Cases state
   const [customTests, setCustomTests] = useState<TestCase[]>(() => {
-    const saved = localStorage.getItem(`preptrack_custom_tests_${currentProblem.id}`);
+    const saved = localStorage.getItem(`preptrack_custom_tests_${uid}_${currentProblem.id}`);
     if (saved) {
       try {
         return JSON.parse(saved);
@@ -129,7 +136,7 @@ export default function CodingLabWorkspacePage() {
   // Structured Notes state
   const [notesOpen, setNotesOpen] = useState(false);
   const [structuredNotes, setStructuredNotes] = useState<Record<string, string>>(() => {
-    const saved = localStorage.getItem(`preptrack_notes_${currentProblem.id}`);
+    const saved = localStorage.getItem(`preptrack_notes_${uid}_${currentProblem.id}`);
     if (saved) {
       try {
         return JSON.parse(saved);
@@ -158,7 +165,7 @@ export default function CodingLabWorkspacePage() {
   // Edge-case checklist state
   const [checklistOpen, setChecklistOpen] = useState(false);
   const [checkedCases, setCheckedCases] = useState<Record<string, boolean>>(() => {
-    const saved = localStorage.getItem(`preptrack_checklist_${currentProblem.id}`);
+    const saved = localStorage.getItem(`preptrack_checklist_${uid}_${currentProblem.id}`);
     if (saved) {
       try {
         return JSON.parse(saved);
@@ -171,22 +178,50 @@ export default function CodingLabWorkspacePage() {
 
   // Sync code and stored states when problem changes
   useEffect(() => {
-    setCode(currentProblem.buggyCode);
-    setLanguage(currentProblem.language);
+    const draft=JSON.parse(localStorage.getItem(draftKey)||"null");
+    setCode(draft?.code??currentProblem.buggyCode);
+    setLanguage(draft?.language??currentProblem.language);
+    setReview(false);
     setExecutionResult(null);
 
     // Load custom tests
-    const savedTests = localStorage.getItem(`preptrack_custom_tests_${currentProblem.id}`);
+    const savedTests = localStorage.getItem(`preptrack_custom_tests_${uid}_${currentProblem.id}`);
     setCustomTests(savedTests ? JSON.parse(savedTests) : []);
 
     // Load notes
-    const savedNotes = localStorage.getItem(`preptrack_notes_${currentProblem.id}`);
+    const savedNotes = localStorage.getItem(`preptrack_notes_${uid}_${currentProblem.id}`);
     setStructuredNotes(savedNotes ? JSON.parse(savedNotes) : {});
 
     // Load checklist
-    const savedChecklist = localStorage.getItem(`preptrack_checklist_${currentProblem.id}`);
+    const savedChecklist = localStorage.getItem(`preptrack_checklist_${uid}_${currentProblem.id}`);
     setCheckedCases(savedChecklist ? JSON.parse(savedChecklist) : {});
-  }, [currentProblem.id, currentProblem.buggyCode, currentProblem.language]);
+    const row:Practice={id:crypto.randomUUID(),started:Date.now(),title:currentProblem.title,category:currentProblem.category,
+      language:draft?.language??currentProblem.language,seconds:0,runs:0,tests:0,submissions:0,fixes:0,state:"Started"};
+    attempt.current=row;
+    const finish=()=>{
+      row.seconds=Math.round((Date.now()-row.started)/1000);
+      if(!row.submissions) row.state="Abandoned";
+      savePractice(uid,row);
+    };
+    window.addEventListener("pagehide",finish);
+    return ()=>{window.removeEventListener("pagehide",finish);if(row.runs||row.submissions||Date.now()-row.started>1000)finish()};
+  }, [currentProblem,draftKey,uid]);
+
+  const saveDraft=(value:string,lang=language)=>{
+    setCode(value);setLanguage(lang);setReview(false);
+    if(pack) localStorage.setItem(draftKey+":"+lang,value);
+    localStorage.setItem(draftKey,JSON.stringify({code:value,language:lang}));
+  };
+  const record=(row:Practice,res:ExecutionResult,submit:boolean)=>{
+    row.language=language;row.tests+=res.totalTests;
+    if(submit){
+      row.submissions++;
+      row.state=pack?"Needs review":res.status==="ACCEPTED"?"Solved (demo)":"Failed";
+      if(row.state==="Solved (demo)")row.fixes++;
+    } else row.runs++;
+    row.seconds=Math.round((Date.now()-row.started)/1000);
+    savePractice(uid,row);
+  };
 
   // Keyboard shortcut: Esc exits focus mode
   useEffect(() => {
@@ -200,53 +235,56 @@ export default function CodingLabWorkspacePage() {
   }, [isFocusMode]);
 
   const handleAddCustomTest = (test: TestCase) => {
-    const updated = [...customTests, test];
+    const updated = [...customTests.filter(t=>t.id!==test.id),test];
     setCustomTests(updated);
-    localStorage.setItem(`preptrack_custom_tests_${currentProblem.id}`, JSON.stringify(updated));
+    localStorage.setItem(`preptrack_custom_tests_${uid}_${currentProblem.id}`, JSON.stringify(updated));
     toast({ title: "Custom test added", description: `Test #${updated.length} ready to run.` });
   };
 
   const handleDeleteCustomTest = (testId: string) => {
     const updated = customTests.filter((t) => t.id !== testId);
     setCustomTests(updated);
-    localStorage.setItem(`preptrack_custom_tests_${currentProblem.id}`, JSON.stringify(updated));
+    localStorage.setItem(`preptrack_custom_tests_${uid}_${currentProblem.id}`, JSON.stringify(updated));
   };
 
   const handleClearCustomTests = () => {
     setCustomTests([]);
-    localStorage.removeItem(`preptrack_custom_tests_${currentProblem.id}`);
+    localStorage.removeItem(`preptrack_custom_tests_${uid}_${currentProblem.id}`);
   };
 
   const handleNoteChange = (stepKey: string, text: string) => {
     const updated = { ...structuredNotes, [stepKey]: text };
     setStructuredNotes(updated);
-    localStorage.setItem(`preptrack_notes_${currentProblem.id}`, JSON.stringify(updated));
+    localStorage.setItem(`preptrack_notes_${uid}_${currentProblem.id}`, JSON.stringify(updated));
   };
 
   const handleToggleChecklist = (caseId: string) => {
     const updated = { ...checkedCases, [caseId]: !checkedCases[caseId] };
     setCheckedCases(updated);
-    localStorage.setItem(`preptrack_checklist_${currentProblem.id}`, JSON.stringify(updated));
+    localStorage.setItem(`preptrack_checklist_${uid}_${currentProblem.id}`, JSON.stringify(updated));
   };
 
   const executionProvider = getExecutionProvider();
 
-  const handleRun = async () => {
+  const handleRun = async (selected?:TestCase) => {
+    const row=attempt.current!;
     setIsRunning(true);
     try {
       // Run public tests plus any user custom tests
-      const testsToRun = [...currentProblem.publicTests, ...customTests];
+      const testsToRun = selected?[selected]:[...currentProblem.publicTests, ...customTests];
       const res = await executionProvider.run({
         problemId: currentProblem.id,
         code,
         language,
         testCases: testsToRun,
       });
+      if(row!==attempt.current)return;
+      record(row,res,false);
       setExecutionResult(res);
       setMobileActiveTab("tests");
       if (res.status === "ACCEPTED") {
         toast({
-          title: "Public Tests Passed!",
+          title: "Demo checks passed",
           description: `All ${res.passedTests} test cases passed. Ready for submission.`,
         });
       } else {
@@ -259,7 +297,7 @@ export default function CodingLabWorkspacePage() {
     } catch (err) {
       toast({
         title: "Execution Error",
-        description: "Failed to execute code in sandbox.",
+        description: "Unable to run demo checks.",
         variant: "destructive",
       });
     } finally {
@@ -268,21 +306,31 @@ export default function CodingLabWorkspacePage() {
   };
 
   const handleSubmit = async () => {
+    const row=attempt.current!;
+    if(!code.trim()||code.trim()===currentProblem.buggyCode.trim()||Object.values(pack?.codingDetails?.starterCode||{}).some(v=>v.trim()===code.trim())){
+      toast({title:"Edit the starter before submitting"});return;
+    }
     setIsSubmitting(true);
     try {
       const res = await executionProvider.submit({
         problemId: currentProblem.id,
         code,
         language,
-        userId: user?.uid,
       });
+      if(row!==attempt.current)return;
+      record(row,res,true);
+      setReview(true);
+      if(pack){
+        const key="preptrack_capg_answers:"+uid;
+        localStorage.setItem(key,JSON.stringify({...JSON.parse(localStorage.getItem(key)||"{}"),[pack.id]:"review"}));
+      }
       setExecutionResult(res);
       setMobileActiveTab("tests");
 
       if (res.status === "ACCEPTED") {
         toast({
-          title: "Accepted! 🎉",
-          description: "All public and hidden test cases passed successfully.",
+          title: "Demo checks passed",
+          description: "Demo checks only. Verify your approach and edge cases.",
         });
       } else {
         toast({
@@ -303,13 +351,13 @@ export default function CodingLabWorkspacePage() {
   };
 
   const handleReset = () => {
-    setCode(currentProblem.buggyCode);
+    saveDraft(pack?.codingDetails?.starterCode?.[language]??currentProblem.buggyCode);
     setExecutionResult(null);
     toast({ title: "Code reset to original buggy template" });
   };
 
   const handleInsertGeneratedCode = (newCode: string) => {
-    setCode(newCode);
+    saveDraft(newCode);
   };
 
   const browseFilteredProblems = React.useMemo(() => {
@@ -346,8 +394,17 @@ export default function CodingLabWorkspacePage() {
 
   return (
     <div className="flex flex-col h-[calc(100vh-4rem)] bg-background overflow-hidden select-none">
+      {review && pack && <div className="p-3 text-sm bg-muted max-h-36 overflow-auto">
+        <b>Self-review · </b>{pack.codingDetails?.expectedApproach} {pack.explanation.takeaway}
+        <Button size="sm" className="ml-2" onClick={()=>{
+          const key="preptrack_capg_answers:"+uid;
+          localStorage.setItem(key,JSON.stringify({...JSON.parse(localStorage.getItem(key)||"{}"),[pack.id]:pack.correctAnswer}));
+          attempt.current!.state="Solved (self-review)";
+          navigate("/coding-lab/capgemini");
+        }}>I verified my solution</Button>
+      </div>}
       {/* Top Workspace Header */}
-      <header className="flex items-center justify-between px-4 py-2 bg-card border-b border-border/50 shrink-0">
+      <header className="flex items-center justify-between flex-wrap gap-2 px-4 py-2 bg-card border-b border-border/50 shrink-0">
         <div className="flex items-center gap-3 min-w-0">
           <Button
             variant="ghost"
@@ -387,7 +444,7 @@ export default function CodingLabWorkspacePage() {
             size="sm"
             onClick={() => setBrowseModalOpen(true)}
             className="h-8 px-2 text-xs border-primary/30 text-primary bg-primary/5 hover:bg-primary/10 shrink-0 flex items-center gap-1.5"
-            title="Browse all 66 questions with search & categories"
+            title="Browse all questions with search & categories"
           >
             <Layers className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Browse</span>
@@ -426,7 +483,7 @@ export default function CodingLabWorkspacePage() {
           <Button
             variant="secondary"
             size="sm"
-            onClick={handleRun}
+            onClick={()=>handleRun()}
             disabled={isRunning || isSubmitting}
             className="h-8 px-3 text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-medium"
           >
@@ -490,6 +547,19 @@ export default function CodingLabWorkspacePage() {
               </p>
             </div>
 
+            {!pack && <details className="rounded border p-3">
+              <summary className="cursor-pointer font-medium">Debugging log · {currentProblem.category}</summary>
+              <label className="block mt-3">Observed behavior
+                <Textarea value={structuredNotes.actual||""} onChange={e=>handleNoteChange("actual",e.target.value)} placeholder="Trace the smallest failing input and record where it diverges."/>
+              </label>
+              <select aria-label="Failure type" className="bg-background border mt-2 p-2" value={structuredNotes.failure||""} onChange={e=>{
+                handleNoteChange("failure",e.target.value);
+                if(attempt.current)attempt.current.category=e.target.value||currentProblem.category;
+              }}>
+                <option value="">Classify the failure</option>
+                {["Syntax","Boundary","Indexing","Loop","Null or reference","Logic","Data structure misuse","Complexity"].map(t=><option key={t}>{t}</option>)}
+              </select>
+            </details>}
             {/* Expected Behavior */}
             <div className="p-3 bg-muted/30 rounded-lg border border-border/40 space-y-1">
               <h4 className="font-semibold text-foreground text-[11px] flex items-center gap-1.5">
@@ -553,33 +623,12 @@ export default function CodingLabWorkspacePage() {
                 <p className="text-[11px] text-muted-foreground">
                   Use this structured workflow to plan your algorithm before coding (auto-saved locally):
                 </p>
-                <div>
-                  <label className="text-[10px] uppercase font-semibold text-muted-foreground">1. Understand & I/O</label>
-                  <Textarea
-                    value={structuredNotes.understand || ""}
-                    onChange={(e) => handleNoteChange("understand", e.target.value)}
-                    placeholder="Input types, return format, constraints..."
-                    className="h-16 text-xs mt-1 bg-card border-border/50"
-                  />
-                </div>
-                <div>
-                  <label className="text-[10px] uppercase font-semibold text-muted-foreground">2. Brute Force vs Optimal Idea</label>
-                  <Textarea
-                    value={structuredNotes.approach || ""}
-                    onChange={(e) => handleNoteChange("approach", e.target.value)}
-                    placeholder="Describe baseline algorithm and optimization strategy..."
-                    className="h-16 text-xs mt-1 bg-card border-border/50"
-                  />
-                </div>
-                <div>
-                  <label className="text-[10px] uppercase font-semibold text-muted-foreground">3. Target Complexity</label>
-                  <Textarea
-                    value={structuredNotes.complexity || ""}
-                    onChange={(e) => handleNoteChange("complexity", e.target.value)}
-                    placeholder="Time: O(...) Space: O(...)"
-                    className="h-12 text-xs mt-1 bg-card border-border/50"
-                  />
-                </div>
+                {["Understand","Input and output","Brute force","Optimized approach","Complexity","Implementation","Edge cases"].map((label,i)=>{
+                  const key=["understand","io","baseline","approach","complexity","implementation","edges"][i];
+                  return <label key={key} className="block text-xs">{i+1}. {label}
+                    <Textarea value={structuredNotes[key]||""} onChange={e=>handleNoteChange(key,e.target.value)} className="mt-1 text-xs"/>
+                  </label>
+                })}
               </CollapsibleContent>
             </Collapsible>
 
@@ -636,7 +685,7 @@ export default function CodingLabWorkspacePage() {
                       </Button>
                       <Button
                         size="sm"
-                        onClick={() => setGenerateModalOpen(true)}
+                        onClick={() => review ? setGenerateModalOpen(true) : toast({title:"Submit an attempt before requesting generated code"})}
                         className="h-6 px-2 text-[10px] bg-primary text-primary-foreground hover:bg-primary/90"
                       >
                         <Sparkles className="w-3 h-3 mr-1" />
@@ -716,13 +765,13 @@ export default function CodingLabWorkspacePage() {
           >
             <CodeEditor
               code={code}
-              onChange={setCode}
+              onChange={value=>saveDraft(value)}
               language={language}
-              onLanguageChange={setLanguage}
+              onLanguageChange={lang=>saveDraft((pack&&localStorage.getItem(draftKey+":"+lang))??pack?.codingDetails?.starterCode?.[lang]??code,lang)}
               onRun={handleRun}
               onSubmit={handleSubmit}
               onReset={handleReset}
-              onOpenAIGenerate={() => setGenerateModalOpen(true)}
+              onOpenAIGenerate={() => review ? setGenerateModalOpen(true) : toast({title:"Submit an attempt before requesting generated code"})}
               isRunning={isRunning}
               isSubmitting={isSubmitting}
               isFocusMode={isFocusMode}
@@ -745,7 +794,10 @@ export default function CodingLabWorkspacePage() {
             <TestResultsPanel
               result={executionResult}
               isRunning={isRunning || isSubmitting}
+              key={currentProblem.id}
               customTests={customTests}
+              onRunTest={test=>handleRun(test)}
+              declared={structuredNotes.complexity}
               onAddCustomTest={handleAddCustomTest}
               onDeleteCustomTest={handleDeleteCustomTest}
               onClearCustomTests={handleClearCustomTests}
@@ -774,7 +826,7 @@ export default function CodingLabWorkspacePage() {
             mode="practice"
             compilerOutput={executionResult?.compileOutput}
             failedTest={executionResult?.testResults.find((t) => !t.passed)}
-            onOpenGenerateModal={() => setGenerateModalOpen(true)}
+            onOpenGenerateModal={() => review ? setGenerateModalOpen(true) : toast({title:"Submit an attempt before requesting generated code"})}
           />
         </div>
       </div>

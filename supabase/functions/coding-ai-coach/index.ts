@@ -1,3 +1,4 @@
+import { authorize } from "../_shared/identity.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
 const corsHeaders = {
@@ -28,6 +29,8 @@ serve(async (req) => {
   }
 
   try {
+    const identity = await authorize(req, corsHeaders, true);
+    if (identity instanceof Response) return identity;
     const { action, problem, code, language, mode, hintLevel, compilerOutput, failedTest, userInstruction } =
       await req.json();
 
@@ -125,7 +128,7 @@ function handleLocalFallback(
   let content = "";
   if (action === "hint") {
     const level = Math.min(3, Math.max(1, hintLevel || 1));
-    const hints = problem?.hints || [
+    const hints = Array.isArray(problem?.hints) ? problem.hints : [
       "Check the loop boundary conditions and array bounds.",
       "Trace with a minimal edge case like a single element or empty input.",
       "Check variable updates inside the conditional branches.",
@@ -138,7 +141,7 @@ function handleLocalFallback(
     } else if (failedTest) {
       content += `**Failing Test Case**:\n- **Input**: \`${failedTest.input}\`\n- **Expected**: \`${failedTest.expectedOutput}\`\n- **Actual**: \`${failedTest.actualOutput || "Mismatch"}\`\n\n**Root Cause**: Notice how the code processes the boundaries. For example, check whether loop indices include the last valid element or whether the accumulator resets properly.`;
     } else {
-      content += `Reviewing the problem statement: notice the tagged categories (**${(problem?.tags || []).join(", ")}**). Look for off-by-one errors or early loop termination.`;
+      content += `Reviewing the problem statement: notice the tagged categories (**${(Array.isArray(problem?.tags) ? problem.tags : []).join(", ")}**). Look for off-by-one errors or early loop termination.`;
     }
   } else if (action === "review") {
     content = `### Code Review: ${problem?.title || "Solution"}\n\n` +

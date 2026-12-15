@@ -51,6 +51,8 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
 }) => {
   const { toast } = useToast();
   const [copied, setCopied] = React.useState(false);
+  const run=useRef(onRun);
+  run.current=isRunning?undefined:onRun;
   const editorRef = useRef<Parameters<OnMount>[0] | null>(null);
 
   // Map our internal language identifier to Monaco's syntax language
@@ -74,9 +76,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
 
     // Keyboard Shortcuts: Ctrl/Cmd + Enter -> Run Code
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => {
-      if (onRun && !isRunning) {
-        onRun();
-      }
+      run.current?.();
     });
 
     // Keyboard Shortcuts: Ctrl/Cmd + S -> Save draft notification

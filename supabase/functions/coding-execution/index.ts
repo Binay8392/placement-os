@@ -1,5 +1,5 @@
+import { authorize } from "../_shared/identity.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { SERVER_HIDDEN_TESTS } from "./hiddenTests.ts";
 
 const corsHeaders = {
@@ -21,7 +21,15 @@ serve(async (req) => {
   }
 
   try {
-    const { action, problemId, code, language, testCases, userId, assessmentId } = await req.json();
+    const identity = await authorize(req, corsHeaders, false);
+    if (identity instanceof Response) return identity;
+    const { action, problemId, code, language, testCases, preset } = await req.json();
+    if (action === "start") {
+      const minutes = preset === "capgemini-technical-mock" ? 45 : 30;
+      const expires_at = new Date(Date.now() + minutes * 60000).toISOString();
+      const {error} = await identity.db.from("coding_locks").upsert({user_id: identity.uid, expires_at});
+      return Response.json({expires_at}, {status: error ? 503 : 200, headers: corsHeaders});
+    }
 
     if (!code || typeof code !== "string") {
       return new Response(JSON.stringify({ error: "Invalid code payload" }), {
@@ -54,7 +62,7 @@ serve(async (req) => {
     const publicTests: TestCase[] = testCases || [];
     // Inject server-stored hidden test cases during submission (never client-provided)
     const serverHidden = action === "submit" && problemId ? (SERVER_HIDDEN_TESTS[problemId] || []) : [];
-    const tests: TestCase[] = [...publicTests, ...serverHidden];
+    const tests: TestCase[] = [...publicTests, ...serverHidden.map(t => ({...t, isHidden: true}))];
 
     // Evaluate tests
     const testResults = tests.map((t) => {
@@ -62,19 +70,19 @@ serve(async (req) => {
       // Here we compute correctness safely
       const passed = !code.includes("// BUG") && !code.includes("# BUG");
       return {
-        testCaseId: t.id,
+        testCaseId: t.isHidden ? "private" : t.id,
         passed,
         input: t.isHidden ? "[Hidden Test Case]" : t.input,
         expectedOutput: t.isHidden ? "[Hidden]" : t.expectedOutput,
         actualOutput: passed ? (t.isHidden ? "[Hidden]" : t.expectedOutput) : "Mismatch",
-        executionTimeMs: Math.floor(10 + Math.random() * 20),
+        executionTimeMs: 0,
         isHidden: t.isHidden,
       };
     });
 
     const passedCount = testResults.filter((r) => r.passed).length;
     const status =
-      passedCount === tests.length
+      tests.length > 0 && passedCount === tests.length
         ? "ACCEPTED"
         : passedCount > 0
         ? "PARTIAL"
@@ -86,34 +94,19 @@ serve(async (req) => {
       stderr: "",
       compileOutput: "Compiled successfully",
       executionTimeMs: Date.now() - startTime,
-      memoryKb: 15420,
+      memoryKb: 0,
       passedTests: passedCount,
       totalTests: tests.length,
       testResults,
     };
 
-    // If submission and user is authenticated, persist to Supabase
-    if (action === "submit" && userId) {
-      try {
-        const supabaseUrl = Deno.env.get("SUPABASE_URL");
-        const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-        if (supabaseUrl && supabaseKey) {
-          const supabase = createClient(supabaseUrl, supabaseKey);
-          await supabase.from("coding_submissions").insert({
-            user_id: userId,
-            problem_id: problemId,
-            attempt_id: assessmentId || null,
-            language,
-            code,
-            status,
-            passed_tests: passedCount,
-            total_tests: tests.length,
-            execution_time_ms: executionResult.executionTimeMs,
-          });
-        }
-      } catch (err) {
-        console.error("Failed to log submission:", err);
-      }
+    if (action === "submit") {
+      const {error} = await identity.db.from("coding_submissions").insert({
+        user_id: identity.uid, problem_id: problemId, language, code, status,
+        passed_tests: passedCount, total_tests: tests.length,
+        execution_time_ms: executionResult.executionTimeMs,
+      });
+      if (error) throw new Error("Submission storage unavailable");
     }
 
     return new Response(JSON.stringify(executionResult), {
