@@ -282,7 +282,7 @@ export default function GameArenaPlayPage() {
                   Practice rules
                 </div>
                 <div className="grid gap-2 text-sm text-muted-foreground sm:grid-cols-2">
-                  <p>Answers lock immediately after submission.</p>
+                  <p>{progressive || gameId === 'switch2' ? 'Only a correct answer unlocks the next level. A miss or timeout gives you a new puzzle at this level.' : 'Answers lock immediately after submission.'}</p>
                   <p>Question timers auto-submit on expiry.</p>
                   <p>Practice mode shows explanations after each answer.</p>
                   <p>{progressive ? 'Turn off progression to repeat one difficulty.' : 'Adaptive mode changes difficulty gradually.'}</p>
@@ -330,7 +330,7 @@ export default function GameArenaPlayPage() {
               <div className="flex items-center justify-between rounded-xl border border-border bg-background/70 p-3">
                 <div>
                   <p className="text-sm font-medium">{progressive ? 'Easy-to-hard progression' : 'Adaptive difficulty'}</p>
-                  <p className="text-xs text-muted-foreground">{progressive ? 'Advance at levels 4, 6, 9 and 12.' : '3 correct increases, 2 missed reduces.'}</p>
+                  <p className="text-xs text-muted-foreground">{progressive ? 'Advance at levels 4, 6, 9 and 12.' : gameId === 'switch2' ? 'Three consecutive correct answers increase difficulty.' : '3 correct increases, 2 missed reduces.'}</p>
                 </div>
                 <Switch checked={adaptive} onCheckedChange={setAdaptive} aria-label={progressive ? 'Toggle progression' : 'Toggle adaptive difficulty'} />
               </div>
@@ -338,7 +338,7 @@ export default function GameArenaPlayPage() {
                 <div className="rounded-xl border border-border bg-background/70 p-3">
                   <Clock3 className="mb-2 h-4 w-4 text-primary" />
                   <p className="font-mono text-lg font-semibold">{selectedMode.questionCount >= 999 ? 'Endless' : selectedMode.questionCount}</p>
-                  <p className="text-xs text-muted-foreground">Questions</p>
+                  <p className="text-xs text-muted-foreground">{progressive || gameId === 'switch2' ? 'Levels' : 'Questions'}</p>
                 </div>
                 <div className="rounded-xl border border-border bg-background/70 p-3">
                   <Gauge className="mb-2 h-4 w-4 text-primary" />

@@ -1,0 +1,247 @@
+.gg {
+  margin: 24px auto 60px;
+  max-width: 1180px;
+  padding: clamp(12px, 3vw, 36px);
+  background: #fff;
+  color: #19243e;
+  border: 1px solid #dce3f0;
+  border-radius: 24px;
+  scroll-margin-top: 100px;
+  line-height: 1.6;
+}
+.gg header span {
+  letter-spacing: 0.13em;
+  color: #5543c4;
+  font-size: 12px;
+  font-weight: 800;
+}
+.gg h2,
+.gg h3 {
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  font-size: clamp(21px, 3vw, 32px);
+  line-height: 1.22;
+  margin: 10px 0;
+}
+.gg h3 {
+  font-size: 24px;
+}
+.gg p {
+  max-width: 85ch;
+  color: #485571;
+}
+.gg nav,
+.gg-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 20px 0;
+}
+.gg nav button,
+.gg-controls button,
+.gg a,
+.gg aside strong {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.gg nav button,
+.gg-controls button {
+  border-radius: 11px;
+  background: #edf1f8;
+  padding: 10px 15px;
+}
+.gg nav button[aria-pressed='true'],
+.gg-controls button:nth-child(2) {
+  background: #4939bf;
+  color: white;
+}
+.gg button:disabled {
+  opacity: 0.45;
+}
+.gg button:enabled:hover {
+  box-shadow: 0 0 0 2px #9987ff;
+}
+.gg-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 26px;
+}
+.gg h4 {
+  font-size: 18px;
+  font-weight: 750;
+}
+.gg-demo {
+  background: linear-gradient(155deg, #f3f5ff, #e7eefc);
+  border: 1px solid #dfe5f6;
+  text-align: center;
+  padding: 18px 8px;
+  border-radius: 20px;
+  align-self: start;
+}
+.gg-stage {
+  display: grid;
+  place-items: center;
+  min-height: 330px;
+  margin: 16px auto;
+  font-size: 14px;
+  font-weight: 700;
+}
+.gg-stage .mp-stage {
+  width: 100%;
+  height: 315px;
+}
+.gg-stage .mp-piece {
+  transition:
+    top 0.38s,
+    left 0.38s;
+}
+.gg-grid {
+  width: min(250px, 100%);
+  display: grid;
+  gap: 4px;
+  color: #17284f;
+}
+.gg-grid span {
+  background: white;
+  border: 1px solid #cdd7e8;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 12%;
+  font-size: clamp(21px, 5vw, 36px);
+  line-height: 1;
+}
+.gg-grid .gg-lit {
+  background: #fff1ac;
+  box-shadow: inset 0 0 0 2px #e9ad26;
+  animation: gg-focus 0.4s ease-out;
+}
+@keyframes gg-focus {
+  from {
+    transform: scale(0.76);
+    opacity: 0.55;
+  }
+}
+.gg-switch {
+  display: grid;
+  justify-items: center;
+  width: min(100%, 270px);
+  gap: 9px;
+}
+.gg-switch strong {
+  letter-spacing: 0.22em;
+  font-size: 24px;
+  color: #4331af;
+}
+.gg-pairs {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  width: min(100%, 275px);
+}
+.gg-pairs > div {
+  background: white;
+  border-radius: 12px;
+  padding: 5px;
+  transition: background 0.35s;
+}
+.gg-pairs .gg-grid {
+  width: 88px;
+  margin: auto;
+  gap: 1px;
+}
+.gg-pairs .gg-grid span {
+  font-size: 19px;
+}
+.gg-pairs .gg-ex {
+  background: #d9d5ff;
+}
+.gg-pairs .gg-yes {
+  background: #8beac0;
+}
+.gg-pairs .gg-no {
+  background: #ffcfd1;
+}
+.gg-controls {
+  justify-content: center;
+  margin: 12px 0;
+  gap: 5px;
+}
+.gg-controls button {
+  padding: 10px;
+}
+.gg ol {
+  margin: 14px 0;
+}
+.gg li button {
+  display: flex;
+  align-items: baseline;
+  text-align: left;
+  gap: 12px;
+  padding: 10px;
+  width: 100%;
+  border-radius: 12px;
+  font-size: 15px;
+}
+.gg li b {
+  flex: none;
+  color: #5340c5;
+  background: #eceaff;
+  border-radius: 50%;
+  text-align: center;
+  width: 26px;
+  line-height: 26px;
+}
+.gg li [aria-current] {
+  background: #eceaff;
+}
+.gg li [aria-current] b {
+  background: #5340c5;
+  color: white;
+}
+.gg aside {
+  padding: 16px;
+  background: #fff6dc;
+  color: #69420c;
+  border-radius: 14px;
+  font-size: 15px;
+}
+.gg aside strong {
+  display: flex;
+  justify-content: start;
+  margin-bottom: 5px;
+}
+.gg a {
+  margin-top: 16px;
+  color: #4837bc;
+}
+@media (max-width: 800px) {
+  .gg-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .gg nav button,
+  .gg-controls button {
+    font-size: 13px;
+    padding: 10px 8px;
+  }
+  .gg nav:first-of-type {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .gg nav:first-of-type button {
+    flex-direction: column;
+  }
+  .gg-stage {
+    min-height: 270px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gg * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -36,11 +36,15 @@ const patterns: Record<Difficulty, [string, string[]][]> = {
   ],
 };
 
-export function generateReasoning(difficulty: Difficulty, seed: string): GameQuestion<GridPuzzle> {
+export function generateReasoning(
+  difficulty: Difficulty,
+  seed: string,
+  retryRule?: string,
+): GameQuestion<GridPuzzle> {
   const rng = createRng(seed);
-  const [rule, layouts] = seed.endsWith('-0-beginner')
-    ? patterns.beginner[0]
-    : pick(rng, patterns[difficulty]);
+  const [rule, layouts] =
+    patterns[difficulty].find(([rule]) => rule === retryRule) ??
+    (seed.endsWith('-0-beginner') ? patterns.beginner[0] : pick(rng, patterns[difficulty]));
   const used = new Set<string>();
   function draw() {
     const layout = pick(rng, layouts);

@@ -93,7 +93,7 @@ export default function GameArenaPage() {
   return (
     <div className="dashboard-canvas min-h-full pb-24 md:pb-10">
       <div className="mx-auto max-w-[1600px] space-y-6 px-4 py-5 sm:px-6 sm:py-7 xl:px-8">
-        <CognizantGames />
+        <CognizantGames compact />
         <motion.section
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}

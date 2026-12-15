@@ -33,3 +33,14 @@ for (const d of DIFFICULTIES) {
     assert.equal(valid.join('|'), q.correctAnswer);
   }
 }
+
+// A retry should test the same concept with a fresh arrangement.
+for (const difficulty of DIFFICULTIES) {
+  for (let i = 0; i < 100; i++) {
+    const original = generateReasoning(difficulty, String(i));
+    const retry = generateReasoning(difficulty, 'retry-' + i, original.metadata.rule);
+    assert.equal(retry.metadata.rule, original.metadata.rule);
+    assert.notDeepEqual(retry.metadata, original.metadata);
+    assert.notEqual(retry.id, original.id);
+  }
+}

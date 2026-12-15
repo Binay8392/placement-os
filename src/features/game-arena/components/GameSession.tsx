@@ -1,3 +1,4 @@
+import { generateReasoning } from '../games/InductiveReasoning/generator';
 import { stage } from '../games/Deductive/generator';
 import { SwitchBoard } from '../games/Switch2/SwitchBoard';
 import { useEffect, useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -144,12 +145,32 @@ export function GameSession({
       navigator.vibrate(isCorrect ? 20 : [20, 30, 20]);
     }
 
+    // A missed practice attempt counts toward accuracy, but never consumes a level.
+    if (visual && mode !== 'assessment' && !isCorrect) {
+      setStreaks({ correct: 0, incorrect: 0 });
+      advanceTimer.current = window.setTimeout(() => {
+        let retry = question;
+        for (let i = 0; i < 32; i++) {
+          const seed = seedRef.current + '-retry-' + nextAnswers.length + '-' + i;
+          retry = config.id === 'inductive-reasoning'
+            ? generateReasoning(currentDifficulty, seed, String(question.metadata.rule))
+            : GAME_GENERATORS[config.id](currentDifficulty, seed);
+          if (JSON.stringify(retry.metadata) !== JSON.stringify(question.metadata)) break;
+        }
+        questionStartedAtRef.current = Date.now();
+        setQuestion(retry);
+        setLocked(false);
+        setFeedback(null);
+      }, showExplanations ? 2400 : 650);
+      return;
+    }
+
     const nextStreaks = {
       correct: isCorrect ? streaks.correct + 1 : 0,
       incorrect: !isCorrect ? streaks.incorrect + 1 : 0,
     };
     const adjustedDifficulty = (config.id === 'deductive' || config.id === 'inductive-reasoning') && adaptive
-      ? stage(initialDifficulty, nextAnswers.length + 1)
+      ? stage(initialDifficulty, currentIndex + 2)
       : adaptive
       ? adjustDifficulty(currentDifficulty, nextStreaks.correct, nextStreaks.incorrect)
       : currentDifficulty;
@@ -157,7 +178,7 @@ export function GameSession({
 
     const delay = showExplanations ? (config.id === 'inductive-reasoning' ? 2400 : 1200) : 320;
     advanceTimer.current = window.setTimeout(() => {
-      if (!visual || mode === 'assessment' || nextAnswers.length >= totalQuestions) {
+      if (!visual || mode === 'assessment' || currentIndex + 1 >= totalQuestions) {
         goNext(nextAnswers, adjustedDifficulty);
         return;
       }
@@ -169,6 +190,7 @@ export function GameSession({
     }, delay);
   }, [
     visual,
+    currentIndex,
     totalQuestions,
     adaptive,
     initialDifficulty,

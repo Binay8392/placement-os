@@ -132,7 +132,7 @@ export function SwitchBoard({
             <GridPairs key={question.id} question={question} locked={locked} feedback={feedback} select={select} />
           </div>
         )}
-        {transition ? <LevelUp level={level + 1} detail={feedback?.isCorrect ? "Great work" : "Next round"} /> : paused ? (
+        {transition ? <LevelUp level={level + 1} detail={'Great work'} /> : paused ? (
           <button className="sw-resume" onClick={togglePause}>
             ▶ Resume level {level}
           </button>
@@ -171,7 +171,7 @@ export function SwitchBoard({
               {feedback &&
                 (feedback.isCorrect
                   ? 'Correct!'
-                  : (feedback.skipped ? 'Time up' : 'Try again next round') +
+                  : (feedback.skipped ? 'Time up' : 'Try again') +
                     ' · Answer ' +
                     feedback.correctAnswer)}
             </div>
