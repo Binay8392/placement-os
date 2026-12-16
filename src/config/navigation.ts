@@ -1,6 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
 import {
   Award,
+  AudioLines,
   BarChart3,
   BookOpen,
   BriefcaseBusiness,
@@ -57,6 +58,7 @@ export const NAVIGATION_SECTIONS: ProductNavSection[] = [
       { to: '/dsa', label: 'DSA roadmap', description: 'Master every core pattern', icon: Code2, matchPrefix: '/dsa' },
       { to: '/game-arena', label: 'Game Arena', shortLabel: 'Arena', description: 'Aptitude games and full simulations', icon: Gamepad2, matchPrefix: '/game-arena' },
       { to: '/aptitude', label: 'Aptitude', description: 'Quant, logic, and verbal practice', icon: BookOpen, matchPrefix: '/aptitude' },
+      { to: '/communication-assessment', label: 'Communication practice', shortLabel: 'Communication', description: 'Speaking, listening, grammar and communication mock assessments', icon: AudioLines },
       { to: '/leetcode', label: 'Coding tracker', description: 'Track coding problem progress', icon: Terminal },
       { to: '/code-war-room', label: 'Code War Room', shortLabel: 'War Room', description: 'Practice hardcoded coding battles', icon: Swords },
       { to: '/timer', label: 'Focus timer', description: 'Log deep work sessions', icon: Timer },
