@@ -12,7 +12,7 @@ import ReactMarkdown from 'react-markdown';
 const SUGGESTIONS = [
   "Explain binary search with an example",
   "How to prepare for TCS NQT?",
-  "Give me a DSA study plan for 30 days",
+  "Make a routine for me",
   "Tips for HR interview rounds",
 ];
 
@@ -52,7 +52,7 @@ export default function AIChatPage() {
             <ChatRobot size={100} />
             <div className="text-center space-y-2">
               <h2 className="text-xl font-bold text-foreground">Hi! I'm PrepTrack AI 👋</h2>
-              <p className="text-sm text-muted-foreground max-w-md">{engine === "local" ? "Ask a standalone question about DSA, SQL, coding, aptitude, or placement interviews." : "Ask follow-up questions, request explanations, and prepare for interviews with Cloud AI."}</p>
+              <p className="text-sm text-muted-foreground max-w-md">{engine === "local" ? "Ask about DSA, SQL, coding, aptitude or interviews, or create a personalized study routine." : "Ask follow-up questions, request explanations, and prepare for interviews with Cloud AI."}</p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-w-lg w-full">
               {SUGGESTIONS.map((s) => (
@@ -104,7 +104,7 @@ export default function AIChatPage() {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             aria-label="Ask PrepTrack AI"
-            placeholder={engine === "local" ? "Ask a standalone placement question..." : "Ask about DSA, interviews, coding..."}
+            placeholder={engine === "local" ? "Ask a placement question or request a study plan..." : "Ask about DSA, interviews, coding..."}
             maxLength={engine === "local" ? 1000 : undefined}
             className="flex-1 min-w-0 bg-muted rounded-xl px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary text-foreground placeholder:text-muted-foreground"
             disabled={isLoading}

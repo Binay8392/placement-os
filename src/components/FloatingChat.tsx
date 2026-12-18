@@ -60,7 +60,14 @@ export function FloatingChat() {
             {messages.length === 0 && (
               <div className="text-center text-muted-foreground text-xs mt-4 space-y-2">
                 <ChatRobot size={64} />
-                <p>{engine === "local" ? "Ask a standalone question about DSA, SQL, interviews or aptitude." : "Ask about coding, interviews or placement preparation."}</p>
+                <p>{engine === "local" ? "Ask about DSA, SQL, interviews, aptitude, or make a study routine." : "Ask about coding, interviews or placement preparation."}</p>
+                {engine === "local" && (
+                  <button type="button" disabled={!user || isLoading}
+                    onClick={() => void send("Make a routine for me")}
+                    className="rounded-lg border border-border px-3 py-2 text-xs font-medium hover:bg-muted disabled:opacity-50">
+                    Make a study routine
+                  </button>
+                )}
               </div>
             )}
             {messages.map((m, i) => (
