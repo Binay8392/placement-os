@@ -1,15 +1,15 @@
-# PrepTrack AI Core v0.1
+# PrepTrack AI Core v0.2
 
-First-party, domain-specific **retrieval model**, not an instruction-tuned large language model. The app's default Core mode classifies standalone English placement questions using a fitted sparse TF-IDF nearest-neighbor model and returns the corresponding original curated explanation. It does not generate novel text, use a third-party LLM, run code, or persist chat history.
+First-party, domain-specific **retrieval model**, not an instruction-tuned large language model. The app's default Core mode classifies standalone English placement questions using a fitted sparse TF-IDF nearest-neighbor model and returns the corresponding original curated explanation. The v0.2 assistant also creates structured study routines with a deterministic local planner; the underlying fitted retrieval model remains v0.1.0. It does not use a third-party LLM, run code, or persist chat history.
 
 ## Model card
 
 - **Training source:** `dataset.json` — 279 original example questions and 59 topic responses covering DSA, Python, Java/C++, JavaScript, React, SQL, DBMS, OS, networks, aptitude, HR, resumes and placement practice. No student records or copied assessment questions.
 - **Artifact:** `src/lib/preptrack-ai/model.generated.ts` — learned IDF feature weights, sparse example vectors, class labels, answer bank and SHA-256 of the corpus (approximately 104 KB uncompressed).
 - **Runtime:** `src/lib/preptrack-ai/inference.ts` — cosine similarity, minimum recognized-token coverage and ambiguity rejection. Similarity is not a calibrated probability.
-- **Evaluation:** model and route unit tests via Node 24+. The development validation set scored 49 correct / 59, 10 abstentions, 0 wrong-topic matches. The separate final paraphrase set scored 24 correct / 32, 8 abstentions, 0 wrong-topic matches; 16 unsupported/adversarial prompts also abstained. These small author-written tests do not establish broad accuracy. New, ambiguous or multi-topic prompts can be misclassified.
+- **Evaluation:** 13 model, planner and route unit tests via Node 24+. The development validation set scored 49 correct / 59, 10 abstentions, 0 wrong-topic matches. The separate final paraphrase set scored 24 correct / 32, 8 abstentions, 0 wrong-topic matches; 16 unsupported/adversarial prompts also abstained. These small author-written tests do not establish broad accuracy. New, ambiguous or multi-topic prompts can be misclassified.
 - **Privacy:** the Core inference path runs in the browser after lazy-loading the artifact from the site; it never calls an AI API or deducts server-side credits. Site authentication/asset loading still requires the normal application. Conversations are not carried between Core and Cloud AI.
-- **Limitations:** English-only retrieval, fixed explanations, no custom multi-turn reasoning or actual code execution. Do not use it for high-stakes or live assessment answers. Company guidance is preparation advice, not verified current test patterns.
+- **Limitations:** English-only retrieval, fixed explanations, limited multi-turn study-plan adjustments only; no general conversational reasoning or actual code execution. Do not use it for high-stakes or live assessment answers. Company guidance is preparation advice, not verified current test patterns.
 
 ## Reproduce training
 
@@ -26,7 +26,7 @@ Python 3.10+ with only its standard library is sufficient to train Core. Node 24
 
 The model is accessible from the normal `/ai-chat` page and the floating PrepTrack AI panel. Core is selected by default; Cloud AI is explicitly selectable and retains the existing authenticated client flow and 10 free messages/day. Switching clears the current transcript and draft so that local messages are never silently forwarded to a cloud provider. The floating panel is hidden on coding and game assessment routes.
 
-The existing Coding Lab AI Coach and mock-interview functions are unchanged. No new Supabase keys, billing configuration, database migration, or server is needed for Core.
+The local study planner accepts ordinary requests such as "make a routine for me", defaults to 3 hours of study per day when no time is specified, and supports follow-up adjustments such as "2 hours daily, Python and SQL" and "Cognizant in 7 days." It derives time and subject choices only from the active local chat; it does not inspect account calendars or student progress. Breaks are outside the allocated study minutes. Basic greetings and model capability questions are also handled locally. The existing Coding Lab AI Coach and mock-interview functions are unchanged. No new Supabase keys, billing configuration, database migration, or server is needed for Core.
 
 ## Next milestone: PrepTrack AI LLM
 

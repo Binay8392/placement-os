@@ -23,8 +23,14 @@ export async function chatWithEngine({ engine, ...request }: Request) {
     return;
   }
   try {
-    const { answerQuestion } = await import("./inference.ts");
-    request.onDelta(answerQuestion(last.content));
+    const { studyPlanReply, smallTalkReply } = await import("./studyPlanner.ts");
+    const localReply = studyPlanReply(request.messages) ?? smallTalkReply(last.content);
+    if (localReply !== null) {
+      request.onDelta(localReply);
+    } else {
+      const { answerQuestion } = await import("./inference.ts");
+      request.onDelta(answerQuestion(last.content));
+    }
     request.onDone();
   } catch {
     request.onError("The local model could not load. Retry or explicitly select Cloud AI.");

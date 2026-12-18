@@ -54,7 +54,7 @@ export function predict(question: string): Prediction | null {
   return { topic, similarity, ...model.topics[topic] };
 }
 
-export const UNSUPPORTED_REPLY = "I don't have a reliable match for that question in my current local model. Try a standalone placement topic (for example, Python list vs tuple, SQL joins, binary search, or HR self-introduction). For custom problems or follow-ups, choose **Cloud AI** to start a new conversation.";
+export const UNSUPPORTED_REPLY = "I don't have a reliable match for that question in my current local model. Try a standalone placement topic (for example, Python list vs tuple, SQL joins, binary search, or HR self-introduction). You can also say **make a routine for me** to build a study plan. For other custom problems or complex follow-ups, choose **Cloud AI** to start a new conversation.";
 
 export function answerQuestion(question: string): string {
   const prediction = predict(question);

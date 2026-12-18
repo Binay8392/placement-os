@@ -31,7 +31,7 @@ export function ChatEnginePicker({ engine, onChange, disabled }: {
       </div>
       <p id={descriptionId} className="text-[11px] leading-relaxed text-muted-foreground">
         {engine === "local"
-          ? "Core v0.1 · 59 topics · curated answers on your device, without cloud AI credits. Ask standalone questions."
+          ? "Core v0.2 · 59 topics + study planner · runs on your device without cloud AI credits."
           : "External AI provider · 10 free messages/day. Your prompts are sent to the AI service."}
         {" "}Switching models starts a new chat.
       </p>
