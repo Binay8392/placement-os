@@ -7,7 +7,7 @@ const corpus = JSON.parse(readFileSync(new URL("../model/preptrack-ai/dataset.js
 const heldOut = JSON.parse(readFileSync(new URL("../model/preptrack-ai/evaluation.json", import.meta.url)));
 
 test("model metadata and training corpus agree", () => {
-  assert.equal(MODEL_VERSION, "0.1.0");
+  assert.equal(MODEL_VERSION, "0.3.0");
   assert.equal(TOPIC_COUNT, corpus.length);
   assert.equal(TRAINING_EXAMPLES, corpus.reduce((n, item) => n + item.questions.length, 0));
   const trainQuestions = new Set(corpus.flatMap(item => item.questions.map(q => q.toLowerCase())));
@@ -195,4 +195,46 @@ test("local chat route plans and adjusts routine without any fetch", async () =>
   } finally {
     globalThis.fetch = savedFetch;
   }
+});
+
+test("runtime classifier matches calibrated development-validation results", async () => {
+  const calibration = JSON.parse(readFileSync(new URL("../model/preptrack-ai/calibration.json", import.meta.url)));
+  const expanded = JSON.parse(readFileSync(new URL("../model/preptrack-ai/expanded-validation.json", import.meta.url)));
+  const negatives = JSON.parse(readFileSync(new URL("../model/preptrack-ai/validation-negatives.json", import.meta.url)));
+  const result = { correct: 0, wrong: 0, refused: 0, negativeAccepted: 0, negativeRefused: 0 };
+  for (const row of [...heldOut, ...expanded]) {
+    const predicted = predict(row.question);
+    if (predicted?.topic === row.expected) result.correct++;
+    else if (!predicted) result.refused++;
+    else result.wrong++;
+  }
+  for (const question of negatives) result[predict(question) ? "negativeAccepted" : "negativeRefused"]++;
+  console.log(JSON.stringify({ calibratedDevelopment: result }, null, 2));
+  assert.deepEqual(result, calibration.selected);
+  assert.ok(result.correct >= calibration.baselineExpanded.correct);
+  assert.ok(result.wrong <= calibration.baselineExpanded.wrong);
+});
+
+test("expanded independent paraphrase holdout", () => {
+  const expanded = JSON.parse(readFileSync(new URL("../model/preptrack-ai/expanded-validation.json", import.meta.url)));
+  const prior = JSON.parse(readFileSync(new URL("../model/preptrack-ai/holdout.json", import.meta.url)));
+  const finalSet = JSON.parse(readFileSync(new URL("../model/preptrack-ai/expanded-holdout.json", import.meta.url)));
+  const seen = new Set([...corpus.flatMap(item => item.questions), ...heldOut.map(item => item.question), ...expanded.map(item => item.question), ...prior.map(item => item.question)].map(q => q.toLowerCase()));
+  assert.ok(finalSet.every(item => !seen.has(item.question.toLowerCase())));
+  const results = finalSet.map(item => ({ ...item, predicted: predict(item.question)?.topic ?? null }));
+  const correct = results.filter(item => item.predicted === item.expected).length;
+  const refused = results.filter(item => item.predicted === null).length;
+  const wrong = results.filter(item => item.predicted !== null && item.predicted !== item.expected);
+  console.log(JSON.stringify({ expandedFinalTest: results.length, correct, refused, wrong }, null, 2));
+  assert.ok(correct / results.length >= 0.65);
+  assert.ok(wrong.length <= 3);
+});
+
+test("new placement content and topic catalogue route", async () => {
+  const { smallTalkReply } = await import("../src/lib/preptrack-ai/studyPlanner.ts");
+  assert.match(smallTalkReply("Show topics"), new RegExp(String(TOPIC_COUNT)));
+  assert.match(answerQuestion("How to sum even numbers in an array"), /x % 2 == 0/);
+  assert.match(answerQuestion("SQL window functions OVER"), /DENSE_RANK/);
+  assert.match(answerQuestion("Explain JavaScript closures"), /lexical environment/);
+  assert.match(answerQuestion("Explain SQL injection and prevention"), /parameterized queries/);
 });

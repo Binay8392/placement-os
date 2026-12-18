@@ -11,9 +11,9 @@ import ReactMarkdown from 'react-markdown';
 
 const SUGGESTIONS = [
   "Explain binary search with an example",
-  "How to prepare for TCS NQT?",
+  "Explain SQL window functions",
   "Make a routine for me",
-  "Tips for HR interview rounds",
+  "Show topics",
 ];
 
 export default function AIChatPage() {

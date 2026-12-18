@@ -87,7 +87,7 @@
       "What is a stack data structure",
       "Explain LIFO stack push pop",
       "Stack applications in programming",
-      "Use stack to check balanced parentheses"
+      "Use a LIFO stack to implement undo history"
     ],
     "answer": "A stack is last-in, first-out (LIFO). Push inserts at the top, pop removes the top, and peek reads it. Typical operations take O(1). Use a stack for undo history, expression parsing, and bracket matching. Check that each closing bracket matches the latest opening bracket and that the stack is empty at the end."
   },
@@ -690,5 +690,1566 @@
       "What is this local PrepTrack assistant"
     ],
     "answer": "I'm PrepTrack AI Core v0.1, a local placement question retrieval model integrated into PrepTrack OS. I classify familiar educational questions and return curated explanations. I am not a generative LLM, do not learn from your chat, and do not send your questions to a cloud AI service. Use Cloud AI for custom follow-ups."
+  },
+  {
+    "id": "even-sum",
+    "title": "Sum of even array elements",
+    "questions": [
+      "How to sum even numbers in an array",
+      "Python add only even elements",
+      "Find total of even values from list",
+      "Array even sum coding problem",
+      "Sum all elements divisible by 2"
+    ],
+    "answer": "Iterate the array and add a value only when its remainder after division by 2 is zero. In Python:\n\n```python\ndef even_sum(arr):\n    total = 0\n    for x in arr:\n        if x % 2 == 0:\n            total += x\n    return total\n```\n\nFor [10,11,20,23,30,15,10], the answer is 70. Negative even numbers and zero work too. Time O(n), auxiliary space O(1)."
+  },
+  {
+    "id": "second-largest",
+    "title": "Second largest distinct array element",
+    "questions": [
+      "Find second largest distinct element",
+      "Second biggest distinct number in array",
+      "Return second maximum array value",
+      "Second largest without sorting",
+      "Find distinct runner up number Python"
+    ],
+    "answer": "Track two distinct maximums. If x exceeds max1, move max1 to max2 and update max1; otherwise update max2 if x is smaller than max1 but larger than max2. Use None as an unset value, not 0, because negatives are valid. If no second distinct number exists, return a documented sentinel. O(n) time, O(1) space."
+  },
+  {
+    "id": "reverse-array",
+    "title": "Reverse an array",
+    "questions": [
+      "Reverse array in place",
+      "Python reverse list elements manually",
+      "Reverse array with two pointers",
+      "Swap first and last element to reverse array",
+      "Array reversal algorithm"
+    ],
+    "answer": "Set left=0 and right=n-1. While left < right, swap a[left] and a[right], increment left and decrement right. Each element moves at most once, so O(n) time and O(1) auxiliary space. Python's `a.reverse()` modifies the list; `a[::-1]` creates a copy."
+  },
+  {
+    "id": "rotate-array",
+    "title": "Rotate an array",
+    "questions": [
+      "Rotate array right by k positions",
+      "Array cyclic rotation algorithm",
+      "Python left rotate list by k",
+      "Rotate array reversal method",
+      "Move array elements around circularly"
+    ],
+    "answer": "For nonempty length n, set k=k%n. Reverse the entire array, then reverse the first k elements and then the remaining n-k elements. The result rotates right by k. Time O(n), auxiliary space O(1). For example [1,2,3,4,5] rotated right by 2 is [4,5,1,2,3]. Handle empty arrays before modulo."
+  },
+  {
+    "id": "missing-number",
+    "title": "Missing number from 0 to n",
+    "questions": [
+      "Find missing number from zero to n",
+      "Missing number using XOR",
+      "Find one missing integer in distinct array",
+      "Missing number sum formula coding",
+      "Array contains n distinct values from 0 to n"
+    ],
+    "answer": "For n distinct values in [0,n], compute expected=n*(n+1)//2 and subtract sum(arr). The difference is the missing number. XORing all values 0..n and every array element is another O(n) time, O(1) auxiliary-space solution and avoids fixed-width sum overflow. The assumptions matter: duplicates or multiple missing values require different algorithms."
+  },
+  {
+    "id": "move-zeroes",
+    "title": "Move zeroes to the end",
+    "questions": [
+      "Move zeros to end preserving array order",
+      "Shift all zeroes to end",
+      "Move zero values in place",
+      "Stable nonzero rearrangement array",
+      "Leetcode move zeroes explanation"
+    ],
+    "answer": "Keep write=0. Scan the array; for each nonzero x, assign arr[write]=x and increment write. Fill remaining positions with zeros. This preserves nonzero order, takes O(n) time and O(1) auxiliary space; it works for all-zero and no-zero arrays."
+  },
+  {
+    "id": "remove-duplicates",
+    "title": "Remove duplicates from sorted array",
+    "questions": [
+      "Remove duplicates sorted array in place",
+      "Unique elements sorted array two pointer",
+      "Deduplicate sorted list without extra array",
+      "Return number of unique elements sorted sequence",
+      "Sorted duplicate removal coding question"
+    ],
+    "answer": "If the array is empty return 0. Set write=1. Scan read from 1 to n-1; if arr[read] != arr[write-1], copy it into arr[write] and increment write. Return write, the number of distinct values in the prefix. O(n) time and O(1) auxiliary space. For unsorted input a set or sorting may be needed."
+  },
+  {
+    "id": "palindrome",
+    "title": "Palindrome checking",
+    "questions": [
+      "Check palindrome string Python",
+      "Palindrome two pointer algorithm",
+      "String reads same forwards backwards",
+      "Verify a string is palindrome",
+      "Reverse string palindrome check"
+    ],
+    "answer": "For exact matching, compare s with s[::-1] in Python (O(n) extra space) or compare characters using left/right pointers (O(1) auxiliary space). If a problem says ignore punctuation and case, normalize or skip nonalphanumeric characters and compare lowercase characters. Time O(n). Example: radar is a palindrome."
+  },
+  {
+    "id": "anagram",
+    "title": "Anagram checking",
+    "questions": [
+      "Check whether two strings are anagrams",
+      "Anagram character count Python",
+      "Valid anagram using hash map",
+      "Rearranged strings same letter frequencies",
+      "Anagram sorting method"
+    ],
+    "answer": "Anagrams contain the same multiset of characters. First compare lengths, then count characters in both strings, or use Python `Counter(s) == Counter(t)`. Sorting both strings is O(n log n); hash counting takes expected O(n) time and O(k) space for k distinct characters."
+  },
+  {
+    "id": "first-unique",
+    "title": "First non-repeating character",
+    "questions": [
+      "Find first non repeating character string",
+      "First unique character using frequency map",
+      "Index of first character occurring once",
+      "Return first nonduplicate character",
+      "First unique letter coding question"
+    ],
+    "answer": "Count all characters using a dictionary, then scan the string in original order and return the first index (or character as requested) whose count is 1. Return -1 or another agreed sentinel if none. O(n) expected time, O(k) auxiliary space."
+  },
+  {
+    "id": "kadane",
+    "title": "Maximum subarray: Kadane algorithm",
+    "questions": [
+      "Explain Kadane algorithm maximum subarray",
+      "Largest contiguous subarray sum",
+      "Maximum sum contiguous array with negatives",
+      "Kadane algorithm complexity",
+      "Find max subarray without nested loops"
+    ],
+    "answer": "Let current=best=arr[0]. For each x in the rest, set current=max(x,current+x) and best=max(best,current). Return best. Starting at the first value handles all-negative arrays. Time O(n), auxiliary space O(1). Example [-2,1,-3,4,-1,2,1,-5,4] has maximum 6."
+  },
+  {
+    "id": "merge-arrays",
+    "title": "Merge two sorted arrays",
+    "questions": [
+      "Merge two sorted arrays in sorted order",
+      "Merge sorted lists two pointers",
+      "Combine ordered arrays efficiently",
+      "Sorted merge algorithm",
+      "Merge arrays time complexity"
+    ],
+    "answer": "Maintain indices i and j. Append the smaller current value, advance its pointer, and repeat until one array is exhausted. Append the remaining suffix. O(m+n) time and O(m+n) output space. If the destination has extra capacity, merge from the end for an in-place variant."
+  },
+  {
+    "id": "valid-parentheses",
+    "title": "Valid parentheses",
+    "questions": [
+      "Check balanced parentheses with stack",
+      "Valid brackets coding problem",
+      "Validate nested parentheses string",
+      "Check curly square and round brackets",
+      "Stack balanced bracket algorithm",
+      "Use stack to check balanced parentheses"
+    ],
+    "answer": "Push opening brackets onto a stack. For each closing bracket, reject if the stack is empty or the top is not its corresponding opening bracket; otherwise pop. At the end, accept only if the stack is empty. Time O(n), auxiliary space O(n) worst case. Decide how to handle non-bracket characters according to the problem."
+  },
+  {
+    "id": "heap",
+    "title": "Heap and priority queue",
+    "questions": [
+      "Explain min heap and max heap",
+      "Priority queue heap operations",
+      "Binary heap time complexity",
+      "Find minimum using min heap",
+      "Heap insertion extract root"
+    ],
+    "answer": "A binary heap is a complete binary tree stored compactly in an array. In a min-heap each parent is no greater than its children, so the root is the minimum; max-heap reverses the order. Peek O(1), insert and remove-root O(log n), bottom-up heap construction O(n). A priority queue retrieves items by priority, not arrival."
+  },
+  {
+    "id": "top-k",
+    "title": "Top K elements",
+    "questions": [
+      "Top k largest elements using heap",
+      "Find k most frequent elements",
+      "K largest numbers in array",
+      "Use min heap for kth largest",
+      "Efficient top k algorithm"
+    ],
+    "answer": "Maintain a min-heap of at most k values. Push until full, then replace the minimum only if the new value is larger. The root represents the kth largest including duplicates, and the heap contains the top k. Time O(n log k), O(k) space. Validate 1<=k<=n; distinct ranks require removing duplicates."
+  },
+  {
+    "id": "trie",
+    "title": "Trie prefix tree",
+    "questions": [
+      "Explain trie data structure",
+      "Prefix tree insert search",
+      "Trie autocomplete complexity",
+      "Store words with trie",
+      "Trie prefix lookup"
+    ],
+    "answer": "A trie stores characters along edges from a root. Each node can represent a prefix and an end-of-word marker distinguishes complete words. Insert, exact search and prefix search take O(L) for a word of length L under constant-time child access. Memory depends on the number of distinct prefixes and child representation."
+  },
+  {
+    "id": "tree-traversal",
+    "title": "Binary tree traversals",
+    "questions": [
+      "Preorder inorder postorder traversal",
+      "Binary tree traversal methods",
+      "DFS traversals on binary tree",
+      "Tree traversal left root right",
+      "Difference between preorder and postorder"
+    ],
+    "answer": "Preorder visits root, left, right. Inorder visits left, root, right. Postorder visits left, right, root. Each visits n nodes in O(n) time and recursive auxiliary stack space O(h) for height h. Inorder is sorted only for a correctly ordered binary search tree."
+  },
+  {
+    "id": "tree-height",
+    "title": "Height of a binary tree",
+    "questions": [
+      "Find height maximum depth binary tree",
+      "Recursive binary tree height",
+      "Calculate depth of tree",
+      "Tree height using recursion",
+      "Maximum depth of binary tree algorithm"
+    ],
+    "answer": "If height is measured in nodes, height(null)=0 and height(node)=1+max(height(left),height(right)). Height measured in edges differs by one for nonempty trees. Traverse every node once: O(n) time, O(h) recursive stack space. Clarify the height convention first."
+  },
+  {
+    "id": "graph-representation",
+    "title": "Graph representations",
+    "questions": [
+      "Adjacency list vs adjacency matrix",
+      "Represent graph in programming",
+      "Graph representation space comparison",
+      "Directed undirected adjacency list",
+      "Graph adjacency matrix complexity"
+    ],
+    "answer": "An adjacency list stores neighbors per vertex and uses O(V+E) space; it efficiently iterates edges. An adjacency matrix uses O(V²) space and offers O(1) direct edge lookup. Lists are usually preferable for sparse graphs and matrices may be useful for dense graphs or frequent adjacency checks."
+  },
+  {
+    "id": "dijkstra",
+    "title": "Dijkstra shortest paths",
+    "questions": [
+      "Explain Dijkstra algorithm",
+      "Shortest path weighted graph nonnegative edges",
+      "Dijkstra priority queue method",
+      "Dijkstra time complexity",
+      "Why Dijkstra cannot handle negative weights"
+    ],
+    "answer": "Dijkstra starts with dist[source]=0 and relaxes outgoing edges from the smallest tentative-distance vertex, typically extracted from a min-priority queue. With adjacency lists and a binary heap, a typical bound is O((V+E) log V). It assumes nonnegative edge weights; use Bellman-Ford when negative edges are allowed and negative-cycle detection is needed."
+  },
+  {
+    "id": "topological-sort",
+    "title": "Topological sorting",
+    "questions": [
+      "Explain topological sort DAG",
+      "Kahn algorithm indegree queue",
+      "Order tasks with dependencies graph",
+      "Topological sorting directed acyclic graph",
+      "Detect cycle topological order"
+    ],
+    "answer": "Topological sorting returns an ordering where every directed edge u→v places u before v. Kahn's algorithm computes indegrees, enqueues zero-indegree vertices, removes them and decrements neighbors' indegrees. If fewer than V vertices are processed, a cycle exists. O(V+E) time and O(V) auxiliary space."
+  },
+  {
+    "id": "union-find",
+    "title": "Disjoint set union",
+    "questions": [
+      "Explain disjoint set union DSU",
+      "Union find path compression",
+      "Union by rank and size",
+      "Detect connected components union find",
+      "DSU graph connectivity algorithm"
+    ],
+    "answer": "Make each element its own parent initially. find(x) locates its root and path compression shortens the path; union(a,b) connects roots, preferably using rank or size. With both optimizations, operations take amortized O(α(n)), where α is inverse Ackermann, essentially constant for practical sizes. Useful for connectivity and Kruskal."
+  },
+  {
+    "id": "greedy",
+    "title": "Greedy algorithm",
+    "questions": [
+      "Explain greedy algorithm approach",
+      "Greedy choice property",
+      "Greedy vs dynamic programming",
+      "Activity selection greedy example",
+      "When does greedy strategy work"
+    ],
+    "answer": "A greedy algorithm makes a locally promising choice without revisiting previous choices. It is correct only when the problem has an appropriate greedy-choice property; prove it (often by an exchange argument). For interval scheduling, selecting the activity with earliest finish time maximizes nonoverlapping activities. DP considers multiple subproblems when a greedy choice cannot be justified."
+  },
+  {
+    "id": "backtracking",
+    "title": "Backtracking",
+    "questions": [
+      "Explain backtracking algorithm",
+      "Solve N queens using backtracking",
+      "Backtracking recursion and pruning",
+      "Generate permutations backtracking",
+      "Difference recursion and backtracking"
+    ],
+    "answer": "Backtracking explores candidate decisions recursively, rejects partial states that violate constraints, and undoes a decision before trying another. Typical pattern: choose, recurse, unchoose. Examples: permutations, N-Queens and Sudoku. Worst-case time is often exponential or factorial, depending on branches and depth; pruning improves practical performance."
+  },
+  {
+    "id": "bitwise",
+    "title": "Bitwise operations",
+    "questions": [
+      "Explain bitwise AND OR XOR",
+      "Check odd even using bit operations",
+      "Bit manipulation coding techniques",
+      "XOR properties programming",
+      "Bit shifts left and right"
+    ],
+    "answer": "AND retains bits set in both operands, OR sets bits present in either, XOR sets bits that differ, and shifts move bits left or right. For integers x, x & 1 checks the least significant bit; x ^ x=0 and x ^ 0=x. Signed shifts and overflow depend on language and integer representation."
+  },
+  {
+    "id": "gcd-lcm",
+    "title": "GCD and LCM",
+    "questions": [
+      "Find greatest common divisor Euclidean algorithm",
+      "Calculate LCM from GCD",
+      "HCF GCD remainder method",
+      "GCD of two numbers Python",
+      "LCM using Euclid"
+    ],
+    "answer": "For nonnegative a,b, repeatedly replace (a,b) with (b,a%b) until b=0; a is the gcd. This is Euclid's algorithm, O(log min(a,b)) arithmetic steps for positive inputs. LCM for nonzero inputs is abs((a//gcd(a,b))*b); if either is zero, LCM=0."
+  },
+  {
+    "id": "prime-check",
+    "title": "Prime number checking",
+    "questions": [
+      "Check whether number prime Python",
+      "Prime number algorithm square root",
+      "Detect prime efficiently",
+      "Is a number prime code",
+      "Prime check sqrt complexity"
+    ],
+    "answer": "Integers below 2 are not prime. Check candidate divisors from 2 through floor(sqrt(n)); if one divides n, it is composite. Any composite has at least one factor <= sqrt(n), so larger divisors are unnecessary. O(sqrt(n)) time, O(1) auxiliary space. Use i*i<=n to avoid floating-point rounding for moderate integers."
+  },
+  {
+    "id": "fibonacci",
+    "title": "Fibonacci series",
+    "questions": [
+      "Generate Fibonacci sequence iteratively",
+      "Fibonacci numbers Python loop",
+      "Print first n Fibonacci terms",
+      "Find nth Fibonacci without recursion",
+      "Fibonacci iterative complexity"
+    ],
+    "answer": "Define F0=0, F1=1. Initialize a=0,b=1; repeat n times: a,b=b,a+b. Then a equals Fn for nonnegative n. O(n) iterations, O(1) auxiliary variables (integer bit sizes grow). Naive recursive Fibonacci repeats work; memoization or iteration avoids it."
+  },
+  {
+    "id": "python-range",
+    "title": "Python range and loops",
+    "questions": [
+      "Explain range start stop step Python",
+      "Python for loop range len array",
+      "Range stop exclusive",
+      "Difference for and while Python",
+      "Use range reverse iteration"
+    ],
+    "answer": "range(start, stop, step) represents an arithmetic progression with stop excluded; range(2,10,2) gives 2,4,6,8. range(n) starts at zero. A negative step runs downward if bounds permit. The step cannot be zero. range is a compact iterable, not a prebuilt list."
+  },
+  {
+    "id": "python-comprehension",
+    "title": "Python list comprehensions",
+    "questions": [
+      "Explain list comprehension Python",
+      "Python list comprehension conditional",
+      "Create squares using list comprehension",
+      "Convert loop to list comprehension",
+      "Comprehension filter and expression"
+    ],
+    "answer": "A list comprehension uses `[expression for item in iterable if condition]`. Example: `[x*x for x in nums if x % 2 == 0]`. It creates a new list in iterable order. Usually O(n) time and up to O(n) output space. Use ordinary loops for complex logic that would be hard to read."
+  },
+  {
+    "id": "python-functions",
+    "title": "Python functions and arguments",
+    "questions": [
+      "Explain Python def function return",
+      "Python positional keyword default arguments",
+      "How functions accept parameters Python",
+      "Define function with return value",
+      "Python default mutable argument issue"
+    ],
+    "answer": "A function is defined with def and can return a value. Positional arguments bind by position, keyword arguments bind by name, and defaults are used when omitted. Defaults are evaluated once when the function is defined, so avoid mutable defaults such as []: use None and create a fresh object inside."
+  },
+  {
+    "id": "python-args",
+    "title": "Python *args and **kwargs",
+    "questions": [
+      "What is args kwargs in Python",
+      "Python variable length arguments",
+      "Explain star args double star kwargs",
+      "Accept arbitrary positional and keyword arguments",
+      "Python unpack function arguments"
+    ],
+    "answer": "In a function definition, *args collects extra positional arguments into a tuple; **kwargs collects extra keyword arguments into a dictionary. Names are conventional, the stars define behavior. At call sites, *seq unpacks an iterable and **mapping unpacks keyword arguments. Example: def f(*args, **kwargs): return args, kwargs."
+  },
+  {
+    "id": "python-lambda",
+    "title": "Python lambda expressions",
+    "questions": [
+      "Explain lambda function in Python",
+      "Anonymous lambda Python map sorting",
+      "Lambda expression syntax",
+      "Use lambda as sorting key Python",
+      "Difference lambda vs def"
+    ],
+    "answer": "A lambda expression creates a small function from a single expression: `lambda x: x[1]`. Example: `sorted(pairs, key=lambda p: p[1])`. It can capture surrounding variables, but cannot contain statement blocks. Prefer def for complex logic or named reusable functions."
+  },
+  {
+    "id": "python-map-filter",
+    "title": "Python map and filter",
+    "questions": [
+      "Explain Python map filter functions",
+      "Difference map and filter",
+      "Apply a function to iterable Python map",
+      "Filter even values with filter",
+      "Map and filter lazy iterators"
+    ],
+    "answer": "map(fn, iterable) transforms each item; filter(predicate, iterable) keeps only items for which the predicate is truthy. Both return lazy iterators in Python 3. Example: list(map(lambda x:x*x, nums)) gives squares, and list(filter(lambda x:x%2==0, nums)) gives evens. List comprehensions are often more readable."
+  },
+  {
+    "id": "python-enumerate",
+    "title": "Python enumerate and zip",
+    "questions": [
+      "Explain enumerate zip in Python",
+      "Loop with index and value using enumerate",
+      "Combine lists using zip Python",
+      "Python enumerate start parameter",
+      "Zip pairs from iterables"
+    ],
+    "answer": "Use `for i, value in enumerate(arr):` to receive index-value pairs, optionally with start=1. zip(a,b) pairs corresponding elements and stops at the shortest iterable by default. Both are iterators, enabling memory-efficient iteration. zip(..., strict=True) can detect unequal lengths in supported Python versions."
+  },
+  {
+    "id": "python-copy",
+    "title": "Python shallow and deep copy",
+    "questions": [
+      "Difference between shallow and deep copy Python",
+      "Copy nested list Python copy deepcopy",
+      "Python assignment versus copying",
+      "Shallow copy shares nested objects",
+      "How deepcopy works Python"
+    ],
+    "answer": "Assignment binds another name to the same object. A shallow copy creates a new outer container but shares referenced inner objects; a deep copy recursively copies supported nested objects while handling cycles. Use copy.copy and copy.deepcopy, or list slicing for shallow list copies. Deep copy is not always necessary or suitable for external resources."
+  },
+  {
+    "id": "python-is-equals",
+    "title": "Python identity versus equality",
+    "questions": [
+      "Python is vs equals difference",
+      "Compare objects using is and ==",
+      "Python object identity equality",
+      "Correct use of is None",
+      "is operator Python interview"
+    ],
+    "answer": "== compares value equality (according to the objects' equality implementation); is checks object identity, whether both references denote the same object. Use `x is None` for the singleton None. Do not use is for numeric or string value comparisons because object reuse is implementation-dependent."
+  },
+  {
+    "id": "python-mutability",
+    "title": "Python mutable and immutable objects",
+    "questions": [
+      "Explain mutable immutable Python objects",
+      "Mutable and immutable data types",
+      "Why lists change but strings do not",
+      "Python object mutability examples",
+      "Mutable object passed to function Python"
+    ],
+    "answer": "Lists, dicts and sets are mutable; numbers, strings and tuples are immutable as objects (a tuple can reference a mutable object). Assignment shares references. Mutating a shared mutable object can affect other holders; rebinding a variable does not mutate the object. This matters for aliasing and default parameters."
+  },
+  {
+    "id": "python-generators",
+    "title": "Python generators and iterators",
+    "questions": [
+      "Explain generator yield in Python",
+      "Python generator vs list",
+      "Iterator next and StopIteration",
+      "Lazy generator expression Python",
+      "Memory efficient generator Python"
+    ],
+    "answer": "A generator function uses yield to suspend execution and resume on demand, producing an iterator. Unlike returning a complete list, it can produce items lazily with low memory overhead. Use next() or a loop; exhausted iterators raise StopIteration. Generators are generally single-pass."
+  },
+  {
+    "id": "python-decorators",
+    "title": "Python decorators",
+    "questions": [
+      "Explain Python decorator syntax",
+      "Decorators wrap functions Python",
+      "What does at decorator do Python",
+      "Python functools wraps decorator",
+      "Function decorator example"
+    ],
+    "answer": "A decorator receives a function (or class) and returns a replacement, often a wrapper that adds behavior. @decorator above def f is approximately f=decorator(f). For wrappers, functools.wraps helps preserve metadata. Examples include logging, timing and authorization checks; ensure exceptions and return values are preserved appropriately."
+  },
+  {
+    "id": "python-files",
+    "title": "Python file handling",
+    "questions": [
+      "Open read write file Python",
+      "Python with open context manager",
+      "Explain file modes r w a",
+      "Read a file line by line Python",
+      "Python file close resource management"
+    ],
+    "answer": "The with statement closes a file even if an exception occurs. Use `with open(\"data.txt\", \"r\", encoding=\"utf-8\") as f: content=f.read()`. Modes include r (read), w (truncate/create) and a (append/create). For large files iterate lines instead of reading everything at once. Handle IO errors appropriately."
+  },
+  {
+    "id": "python-modules",
+    "title": "Python modules and packages",
+    "questions": [
+      "Explain Python module package import",
+      "Difference module and package Python",
+      "What is __name__ main in Python",
+      "How import works Python modules",
+      "Python pip virtual environment"
+    ],
+    "answer": "A module is typically a Python file loaded by import. A package groups modules in a package namespace; traditional packages contain __init__.py, while namespace packages may not. The main guard `if __name__ == \"__main__\":` runs code when executed directly. Virtual environments isolate installed dependencies."
+  },
+  {
+    "id": "python-class",
+    "title": "Python classes and instances",
+    "questions": [
+      "Python class object self __init__",
+      "Explain class instance in Python",
+      "Python constructor init self example",
+      "Instance variable vs class variable",
+      "Create object Python class"
+    ],
+    "answer": "A class defines structure and behavior; an instance is a concrete object. self is conventionally the first parameter of instance methods and refers to the current instance. __init__ initializes a newly created instance. Instance attributes are usually set via self.name; class attributes are shared at the class level unless shadowed."
+  },
+  {
+    "id": "java-collections",
+    "title": "Java collections framework",
+    "questions": [
+      "Explain Java collections List Set Map",
+      "Difference ArrayList LinkedList HashSet HashMap",
+      "Java collection interfaces",
+      "Java list set map use cases",
+      "Java collections framework interview"
+    ],
+    "answer": "List represents an ordered sequence allowing duplicates; Set represents distinct elements; Map associates keys with values and is not a subtype of Collection. ArrayList offers fast indexed access, HashSet and HashMap offer expected constant-time basic lookup with good hashing. Choose by ordering, uniqueness, lookup and mutation requirements."
+  },
+  {
+    "id": "java-overload-override",
+    "title": "Java overloading and overriding",
+    "questions": [
+      "Method overloading vs overriding Java",
+      "Compile time runtime polymorphism Java",
+      "Java same method name different parameters",
+      "Override superclass method Java",
+      "Difference method overload override"
+    ],
+    "answer": "Overloading provides methods with the same name but different parameter lists; overload selection happens at compile time. Overriding supplies an instance method in a subtype with a compatible signature and return type; runtime dispatch selects the implementation. Static methods are hidden, not overridden. Return type alone cannot distinguish overloads."
+  },
+  {
+    "id": "java-interface-abstract",
+    "title": "Java interface and abstract class",
+    "questions": [
+      "Java interface vs abstract class",
+      "When use abstract class or interface Java",
+      "Java abstract method default methods",
+      "Multiple interfaces inheritance Java",
+      "Difference interface abstract class interview"
+    ],
+    "answer": "An abstract class can have constructors, fields and both abstract and concrete methods. A class extends at most one class but can implement multiple interfaces. Interfaces define contracts and can have default/static methods; fields are public static final. Choose an abstract class for shared state/implementation and interfaces for capabilities."
+  },
+  {
+    "id": "java-string",
+    "title": "Java String and StringBuilder",
+    "questions": [
+      "String vs StringBuilder Java",
+      "Java String immutability",
+      "StringBuffer vs StringBuilder Java",
+      "Concatenate strings in loop Java",
+      "Java string comparison equals"
+    ],
+    "answer": "String is immutable; repeated concatenation can create intermediate objects. StringBuilder is a mutable character sequence and suits building text incrementally. StringBuffer is synchronized for its methods. Use equals for String content equality, not ==, which compares references."
+  },
+  {
+    "id": "java-exceptions",
+    "title": "Java exceptions",
+    "questions": [
+      "Checked unchecked exceptions Java",
+      "Java try catch finally",
+      "Throw throws difference Java",
+      "Java exception handling interview",
+      "RuntimeException vs IOException"
+    ],
+    "answer": "Checked exceptions must generally be caught or declared by the method; unchecked exceptions (RuntimeException and Error subclasses) are not subject to that compile-time requirement. Use try/catch for handling, finally or try-with-resources for cleanup, throw to raise an exception and throws to declare possible exceptions."
+  },
+  {
+    "id": "java-static-final",
+    "title": "Java static and final keywords",
+    "questions": [
+      "Static vs final keyword Java",
+      "Java static class member method",
+      "Java final variable class method",
+      "Can final method override Java",
+      "Java class level field static"
+    ],
+    "answer": "static associates a member with the class rather than each instance. final prevents reassignment of a variable, overriding of a method, or subclassing of a class depending on usage. A final reference may still refer to a mutable object. static and final can be combined for class-level constants."
+  },
+  {
+    "id": "java-access",
+    "title": "Java access modifiers",
+    "questions": [
+      "Java public private protected default access",
+      "Explain access modifiers Java",
+      "Visibility private protected public package",
+      "Java access control interview",
+      "Package private Java"
+    ],
+    "answer": "public is accessible wherever the class is accessible; private is restricted to the declaring class (with Java's nested-class rules); no modifier is package-private; protected permits same-package access and certain subclass access outside the package. Choose the least visibility needed to preserve encapsulation."
+  },
+  {
+    "id": "java-gc",
+    "title": "Java garbage collection",
+    "questions": [
+      "Explain Java garbage collector",
+      "JVM garbage collection heap objects",
+      "Java memory management unreachable objects",
+      "Java GC vs manual deallocation",
+      "What causes memory leak in Java"
+    ],
+    "answer": "The JVM tracks object reachability; objects no longer reachable from roots may be reclaimed by a garbage collector. Collection timing and collector strategy are not guaranteed. Java can still leak memory if unnecessary references remain reachable. Close external resources explicitly with try-with-resources; GC is not a substitute."
+  },
+  {
+    "id": "cpp-vector",
+    "title": "C++ vector and array",
+    "questions": [
+      "C++ vector vs array",
+      "STL vector push back complexity",
+      "Dynamic array vector resize capacity",
+      "C++ vector size vs capacity",
+      "When use std vector"
+    ],
+    "answer": "std::vector is a dynamic contiguous container with size and capacity, supports amortized O(1) push_back and O(1) indexing. Reallocation may invalidate pointers and iterators. A fixed-size built-in array or std::array has a fixed element count. Inserting/removing in the middle of a vector is O(n)."
+  },
+  {
+    "id": "cpp-stl",
+    "title": "C++ STL containers",
+    "questions": [
+      "Explain C++ standard template library",
+      "STL map unordered_map set vector",
+      "C++ STL containers algorithms iterators",
+      "Difference map and unordered map C++",
+      "Choose STL container interview"
+    ],
+    "answer": "std::map maintains ordered keys with typically logarithmic lookup/insertion. std::unordered_map uses hashing with expected constant-time basic operations but worst-case linear behavior and no sorted iteration. STL also provides vector, set, deque, algorithms and iterators. Pick based on complexity, ordering and invalidation requirements."
+  },
+  {
+    "id": "cpp-memory",
+    "title": "C++ RAII and smart pointers",
+    "questions": [
+      "Explain RAII C++",
+      "C++ unique_ptr shared_ptr weak_ptr",
+      "Memory management smart pointers C++",
+      "RAII resource lifetime destructor",
+      "Avoid memory leak C++"
+    ],
+    "answer": "RAII ties resource lifetime to an object's lifetime, releasing resources in destructors. unique_ptr owns one resource exclusively; shared_ptr shares ownership using reference counts; weak_ptr observes without ownership and can help break reference cycles. Prefer automatic storage and appropriate smart pointers to raw owning pointers."
+  },
+  {
+    "id": "sql-subquery",
+    "title": "SQL subqueries",
+    "questions": [
+      "Explain SQL subquery nested query",
+      "Correlated vs noncorrelated subquery",
+      "SQL subquery in WHERE",
+      "Use subquery to filter SELECT",
+      "Nested SQL query examples"
+    ],
+    "answer": "A subquery is a query nested in another SQL statement. A correlated subquery references the outer query's columns, so logically it is evaluated in that row context (optimizers may rewrite it). Independent subqueries do not reference outer rows. Use EXISTS for existence checks; be mindful of NULL with NOT IN."
+  },
+  {
+    "id": "sql-distinct",
+    "title": "SQL DISTINCT",
+    "questions": [
+      "Explain SELECT DISTINCT SQL",
+      "Remove duplicate records SQL distinct",
+      "SQL unique values from column",
+      "Difference DISTINCT and GROUP BY output",
+      "Select different salary values SQL"
+    ],
+    "answer": "Use `SELECT DISTINCT department FROM Employee;`. DISTINCT removes duplicate result rows based on all selected columns; `SELECT DISTINCT name, department` returns distinct name-department pairs. It does not delete stored data. NULL values are grouped for DISTINCT in SQL result semantics."
+  },
+  {
+    "id": "sql-null",
+    "title": "SQL NULL handling",
+    "questions": [
+      "How to query NULL SQL",
+      "Difference IS NULL and equals NULL",
+      "SQL COALESCE function",
+      "SQL three valued logic null",
+      "Handle missing salary SQL"
+    ],
+    "answer": "NULL represents an unknown or absent value. Comparisons such as x=NULL evaluate to UNKNOWN rather than true, so use `WHERE x IS NULL` or `IS NOT NULL`. COALESCE(x, fallback) returns the first non-NULL argument. Aggregates like COUNT(column) ignore NULL, but COUNT(*) counts rows."
+  },
+  {
+    "id": "sql-union",
+    "title": "SQL UNION and UNION ALL",
+    "questions": [
+      "Difference UNION vs UNION ALL SQL",
+      "Combine select results SQL union",
+      "SQL set operation union removes duplicates",
+      "Union all retains duplicates",
+      "UNION compatible columns SQL"
+    ],
+    "answer": "UNION combines compatible result sets and removes duplicate rows. UNION ALL combines them while retaining duplicates and usually avoids deduplication overhead. Selects must have matching column counts and compatible types. Use UNION ALL when duplicate rows are intended or inputs are known disjoint."
+  },
+  {
+    "id": "sql-window",
+    "title": "SQL window functions",
+    "questions": [
+      "Explain SQL window functions OVER",
+      "ROW_NUMBER RANK DENSE_RANK SQL",
+      "Window partition by order by",
+      "Difference rank dense rank row number",
+      "SQL running total window function"
+    ],
+    "answer": "Window functions compute across related rows without collapsing them. ROW_NUMBER assigns a unique sequential number; RANK gives ties the same rank with gaps; DENSE_RANK gives ties the same rank without gaps. Example: `DENSE_RANK() OVER (ORDER BY salary DESC)`. PARTITION BY resets rankings in each group."
+  },
+  {
+    "id": "sql-cte",
+    "title": "SQL common table expressions",
+    "questions": [
+      "Explain SQL CTE WITH clause",
+      "Common table expression example",
+      "CTE vs subquery SQL",
+      "Recursive CTE SQL structure",
+      "Use WITH named temporary result"
+    ],
+    "answer": "A CTE is a named query expression scoped to one statement. Example: `WITH high AS (SELECT * FROM Employee WHERE salary > 50000) SELECT name FROM high;`. It can improve readability and support recursion in databases that implement recursive CTEs. Whether it is materialized is database-dependent."
+  },
+  {
+    "id": "sql-keys",
+    "title": "Database primary and foreign keys",
+    "questions": [
+      "Primary key foreign key difference",
+      "Candidate key super key DBMS",
+      "Database composite key",
+      "What is referential integrity",
+      "SQL primary key constraint"
+    ],
+    "answer": "A primary key uniquely identifies a row and is non-NULL. A candidate key is a minimal unique identifier; a chosen candidate key becomes the primary key. A foreign key references a key with required uniqueness in another or the same table, ensuring matching values (or allowed NULLs) and referential integrity."
+  },
+  {
+    "id": "sql-constraints",
+    "title": "SQL table constraints",
+    "questions": [
+      "Explain SQL constraints NOT NULL UNIQUE CHECK",
+      "SQL default check constraints",
+      "Difference UNIQUE primary key SQL",
+      "Database integrity constraints",
+      "Create table constraint examples"
+    ],
+    "answer": "NOT NULL rejects NULL values; UNIQUE enforces uniqueness according to database NULL semantics; CHECK enforces a predicate; PRIMARY KEY identifies rows; FOREIGN KEY ensures references; DEFAULT supplies a value when omitted. Constraints protect integrity at the database layer, not only in application code."
+  },
+  {
+    "id": "sql-ddl-dml",
+    "title": "SQL DDL DML DCL TCL",
+    "questions": [
+      "DDL DML DQL DCL TCL difference",
+      "SQL create alter drop insert update delete",
+      "Database commands transaction control",
+      "SQL grant revoke commit rollback",
+      "Classify SQL statements"
+    ],
+    "answer": "DDL defines schema, e.g. CREATE, ALTER and DROP. DML changes stored data, e.g. INSERT, UPDATE and DELETE; SELECT is often called DQL. DCL manages privileges, e.g. GRANT and REVOKE. Transaction control includes COMMIT and ROLLBACK. Classification and transactional behavior can differ by database."
+  },
+  {
+    "id": "sql-delete-truncate",
+    "title": "DELETE TRUNCATE DROP",
+    "questions": [
+      "DELETE vs TRUNCATE vs DROP SQL",
+      "Remove all table records truncate",
+      "SQL delete where versus truncate",
+      "Difference drop table and delete rows",
+      "Truncate rollback database difference"
+    ],
+    "answer": "DELETE removes selected rows and can use WHERE. TRUNCATE removes all table rows using implementation-specific optimizations and generally has restrictions and different logging/identity behavior. DROP removes the schema object itself. Transaction rollback behavior depends on the database, so never assume these commands are interchangeable."
+  },
+  {
+    "id": "sql-self-cross",
+    "title": "SQL self and cross joins",
+    "questions": [
+      "Explain self join cross join",
+      "Employee manager self join SQL",
+      "Cartesian product cross join SQL",
+      "Join table to itself alias",
+      "Cross join number of rows"
+    ],
+    "answer": "Alias the same table twice: `SELECT e.name, m.name AS manager FROM Employee e LEFT JOIN Employee m ON e.manager_id = m.id;`. A self join compares rows of one table. CROSS JOIN returns the Cartesian product, m×n rows, and usually needs care with size."
+  },
+  {
+    "id": "sql-pagination",
+    "title": "SQL pagination",
+    "questions": [
+      "SQL LIMIT OFFSET pagination",
+      "Fetch first n rows ordered SQL",
+      "Database query page limit offset",
+      "Efficient keyset pagination",
+      "SQL top rows limit fetch"
+    ],
+    "answer": "Pagination must use a deterministic order, ideally including a unique tie-breaker. For dialects with LIMIT/OFFSET: `SELECT * FROM Employee ORDER BY id LIMIT 10 OFFSET 20;`. Large offsets can be expensive and changing data can shift pages. Keyset pagination uses the last seen ordered key, reducing scanning in suitable indexed queries."
+  },
+  {
+    "id": "db-nosql",
+    "title": "SQL versus NoSQL databases",
+    "questions": [
+      "Difference SQL and NoSQL databases",
+      "Relational vs document database",
+      "When to use MongoDB vs PostgreSQL",
+      "NoSQL data models",
+      "Structured schema SQL NoSQL"
+    ],
+    "answer": "Relational databases organize data in tables with SQL, relationships and constraints. NoSQL covers several models (document, key-value, wide-column, graph) with different trade-offs. Use relational when constraints and joins are important; document models can suit aggregate-shaped access patterns. NoSQL does not universally mean schema-free or nontransactional."
+  },
+  {
+    "id": "db-isolation",
+    "title": "Transaction isolation anomalies",
+    "questions": [
+      "Explain dirty read nonrepeatable read phantom",
+      "Database isolation levels",
+      "Read committed repeatable read serializable",
+      "SQL concurrent transaction anomalies",
+      "Transaction isolation DBMS interview"
+    ],
+    "answer": "A dirty read sees uncommitted changes; a nonrepeatable read gets a different value from the same row in one transaction; a phantom involves changing sets of rows matching a predicate. Isolation levels constrain anomalies, but precise behavior differs across engines. Serializable aims for results equivalent to some serial execution; retries may be necessary."
+  },
+  {
+    "id": "os-scheduling",
+    "title": "CPU scheduling algorithms",
+    "questions": [
+      "Explain CPU scheduling FCFS SJF round robin",
+      "Operating system scheduling algorithms",
+      "Preemptive vs nonpreemptive CPU scheduling",
+      "Round robin time quantum",
+      "Compare FCFS and SJF scheduling"
+    ],
+    "answer": "FCFS is simple but can make short tasks wait behind long ones. SJF minimizes average waiting under certain known-burst assumptions but may starve long jobs. Round Robin is preemptive and gives each ready task a time quantum; a too-small quantum increases context switch overhead. Compare waiting, turnaround and response times."
+  },
+  {
+    "id": "os-sync",
+    "title": "Mutex and semaphore",
+    "questions": [
+      "Difference mutex and semaphore OS",
+      "Binary counting semaphore",
+      "Operating system mutual exclusion synchronization",
+      "Semaphore wait signal",
+      "Mutex ownership concurrency"
+    ],
+    "answer": "A mutex is an ownership-based mutual exclusion lock, typically released by its owner. A semaphore maintains a count of permits; wait acquires a permit (blocking if unavailable) and signal returns or adds one. A binary semaphore has two count states but may lack mutex ownership rules. Semaphores can control multiple shared resource slots."
+  },
+  {
+    "id": "os-race",
+    "title": "Race conditions and critical sections",
+    "questions": [
+      "Explain race condition critical section",
+      "Thread data race shared counter",
+      "How prevent race condition",
+      "Atomic operations concurrency",
+      "Critical section synchronization OS"
+    ],
+    "answer": "A race condition arises when outcomes depend on timing of concurrent operations. A read-modify-write increment can lose updates if two threads read the same old value. Protect critical sections with appropriate locks or atomic operations; ensure all relevant accesses follow the synchronization strategy. A data race is a specific form of unsynchronized conflicting access."
+  },
+  {
+    "id": "os-context-switch",
+    "title": "Context switching",
+    "questions": [
+      "Explain context switch operating system",
+      "Process context switching CPU",
+      "Thread context switch registers",
+      "Why context switch overhead",
+      "Context switch during scheduling"
+    ],
+    "answer": "The OS saves execution context such as program counter, registers and stack pointer, then restores another task's state. Process switches may also involve address-space changes. Switching enables multitasking but incurs overhead and may reduce cache locality; exact saved state depends on hardware and OS."
+  },
+  {
+    "id": "os-file-system",
+    "title": "File systems",
+    "questions": [
+      "Explain operating system file system",
+      "File allocation contiguous linked indexed",
+      "What is inode file metadata",
+      "File permissions directories OS",
+      "Disk file allocation methods"
+    ],
+    "answer": "A file system maps named files and directories to stored blocks and metadata such as size, ownership and timestamps. Allocation strategies include contiguous, linked and indexed approaches; many modern file systems use extents. Inode-like structures store metadata and references to data. Journaling or copy-on-write can improve crash consistency."
+  },
+  {
+    "id": "network-osi",
+    "title": "OSI and TCP/IP models",
+    "questions": [
+      "Explain OSI seven layers",
+      "OSI vs TCP IP model",
+      "Network layers physical data link network transport",
+      "Name seven layers networking interview",
+      "OSI layer responsibilities"
+    ],
+    "answer": "From lowest to highest: Physical (signals), Data Link (frames/local delivery), Network (routing/IP), Transport (end-to-end communication), Session (sessions), Presentation (representation), Application (application protocols). Real Internet protocols are often explained with a TCP/IP model that groups upper layers differently."
+  },
+  {
+    "id": "network-ip",
+    "title": "IP addresses IPv4 IPv6",
+    "questions": [
+      "Difference IPv4 IPv6 address",
+      "Explain IP address network host",
+      "IPv4 versus IPv6 address length",
+      "Private and public IP address",
+      "IP routing network layer"
+    ],
+    "answer": "IPv4 uses 32-bit addresses often written as four decimal octets; IPv6 uses 128-bit addresses often written in hexadecimal groups. IPv6 greatly expands address space and changes aspects of header and address configuration. IP provides logical addressing and best-effort packet delivery across networks."
+  },
+  {
+    "id": "network-subnet",
+    "title": "Subnetting CIDR",
+    "questions": [
+      "Explain subnet mask CIDR",
+      "Calculate number of IPv4 hosts /24",
+      "CIDR prefix length meaning",
+      "Subnetting network address broadcast",
+      "IPv4 subnet example"
+    ],
+    "answer": "A /24 prefix leaves 8 host bits, giving 2^8=256 total IPv4 addresses. In a conventional subnet, the network and broadcast addresses are reserved, leaving 254 usable host addresses. /31 point-to-point and /32 routes have different conventions. The subnet mask is 255.255.255.0. CIDR expresses prefix length."
+  },
+  {
+    "id": "network-router-switch",
+    "title": "Router versus switch",
+    "questions": [
+      "Difference network switch router hub",
+      "Router layer switch layer",
+      "Switch MAC address router IP",
+      "What does router do networking",
+      "Hub switch router comparison"
+    ],
+    "answer": "A traditional switch forwards Ethernet frames within a LAN using learned MAC addresses. A router forwards IP packets between networks based on routing information. A hub repeats incoming signals to other ports. Modern multilayer switches may also perform routing, so capabilities can overlap."
+  },
+  {
+    "id": "network-handshake",
+    "title": "TCP three-way handshake",
+    "questions": [
+      "Explain TCP three way handshake SYN ACK",
+      "TCP connection establishment steps",
+      "SYN SYN ACK ACK transport",
+      "Why TCP handshake required",
+      "TCP handshake establishment interview"
+    ],
+    "answer": "The initiator sends SYN with an initial sequence number. The peer replies SYN-ACK with its sequence number and acknowledgement. The initiator sends ACK. This establishes synchronized sequence spaces and basic connection state before ordinary data exchange. Termination and retransmission are separate mechanisms."
+  },
+  {
+    "id": "network-port",
+    "title": "Network ports and sockets",
+    "questions": [
+      "Explain socket port IP address",
+      "TCP socket endpoint",
+      "Difference IP address and port number",
+      "What is port in networking",
+      "Client server socket communication"
+    ],
+    "answer": "An IP address identifies a network-layer endpoint; a transport port identifies a service or endpoint within a host. A socket is a programming abstraction for communication. A TCP connection is commonly distinguished by local/remote IP addresses and ports plus protocol. Servers listen on ports; clients typically use ephemeral ports."
+  },
+  {
+    "id": "js-closure",
+    "title": "JavaScript closures",
+    "questions": [
+      "Explain closure JavaScript",
+      "Lexical scope closure JS",
+      "Function remembers variables JavaScript",
+      "Closure practical example JS",
+      "Why closures useful JavaScript"
+    ],
+    "answer": "A closure combines a function with references to its lexical environment, so it can access outer variables after the outer function has returned. Example: `function counter(){let n=0;return ()=>++n;}`. Each counter instance has its own captured n. Closures support encapsulation and callbacks; be aware of unintended retained references."
+  },
+  {
+    "id": "js-promises",
+    "title": "JavaScript promises and async await",
+    "questions": [
+      "Explain JavaScript promise async await",
+      "Promise pending fulfilled rejected",
+      "Async await try catch JavaScript",
+      "How await handles promise",
+      "Promise all concurrency JavaScript"
+    ],
+    "answer": "A Promise represents eventual fulfillment or rejection. An async function always returns a Promise; await pauses that async function until its awaited value settles, without blocking the event loop. Catch rejections with try/catch or .catch(). Promise.all waits for all inputs and rejects when any rejects; use appropriate concurrency limits."
+  },
+  {
+    "id": "js-event-loop",
+    "title": "JavaScript event loop",
+    "questions": [
+      "Explain JavaScript event loop call stack microtask",
+      "Promise microtask vs setTimeout task",
+      "JS nonblocking event loop",
+      "JavaScript async execution order",
+      "Event loop interview question"
+    ],
+    "answer": "JavaScript executes synchronous work on a call stack. When the stack is empty and the current task ends, the runtime processes queued microtasks (such as Promise reactions) before moving to another task (such as a timer callback). Exact host scheduling details vary; heavy synchronous work can block both."
+  },
+  {
+    "id": "js-equality",
+    "title": "JavaScript strict equality",
+    "questions": [
+      "JavaScript double equals triple equals",
+      "Difference == and === JS",
+      "Strict equality vs coercion JavaScript",
+      "Compare null undefined JS equality",
+      "JS type coercion equality interview"
+    ],
+    "answer": "=== compares without converting operand types, while == may perform type coercion under specified rules. For example, 0 == \"0\" is true but 0 === \"0\" is false. Objects compare by reference under both; NaN is not strictly equal to itself. Prefer === unless coercion is intentional."
+  },
+  {
+    "id": "js-array-methods",
+    "title": "JavaScript array map filter reduce",
+    "questions": [
+      "Difference JS map filter reduce",
+      "JavaScript array methods transform aggregate",
+      "Use array reduce to sum numbers JS",
+      "JavaScript filter method returns array",
+      "Map vs forEach JavaScript"
+    ],
+    "answer": "map transforms values into a new array; filter returns a new array of elements passing a predicate; reduce combines elements into an accumulated result, often using an explicit initial value. forEach is for side effects and returns undefined. Avoid unintended mutation of referenced objects."
+  },
+  {
+    "id": "react-props-state",
+    "title": "React props and state",
+    "questions": [
+      "Difference React props and state",
+      "React component props readonly state update",
+      "How pass data parent child React",
+      "React local state vs props",
+      "Props and setState interview"
+    ],
+    "answer": "Props are inputs provided by the parent and should be treated as read-only. State is owned by a component and updated through state setters, which schedule rendering. Lift shared state to a common ancestor when siblings need it. Do not mutate props or state directly."
+  },
+  {
+    "id": "react-rendering",
+    "title": "React rendering and keys",
+    "questions": [
+      "Explain React virtual DOM reconciliation",
+      "React list keys importance",
+      "React render diff and update",
+      "Why use stable key React lists",
+      "Virtual DOM React interview"
+    ],
+    "answer": "React uses keys to identify sibling elements across renders, helping preserve state and reconcile insertions, deletions and reordering correctly. Keys should be stable and unique among siblings; array indices are risky when lists change order. Rendering computes UI; React commits necessary changes to the host environment."
+  },
+  {
+    "id": "react-controlled",
+    "title": "Controlled React forms",
+    "questions": [
+      "Controlled vs uncontrolled React inputs",
+      "React form state onChange value",
+      "Controlled component input example",
+      "React useRef uncontrolled form",
+      "Handle form input with React state"
+    ],
+    "answer": "A controlled field receives its current value from React state and updates that state in onChange. Example: <input value={name} onChange={e=>setName(e.target.value)} />. Uncontrolled fields let the DOM maintain value, often read through refs. Controlled inputs make validation and synchronization explicit."
+  },
+  {
+    "id": "html-semantic",
+    "title": "Semantic HTML",
+    "questions": [
+      "Explain semantic HTML tags",
+      "HTML semantic elements header nav main article",
+      "Why semantic HTML accessibility",
+      "Difference div and semantic tags",
+      "HTML structure interview"
+    ],
+    "answer": "Semantic elements communicate structure: header, nav, main, article, section and footer provide meaningful roles. Proper headings, buttons, labels and links aid accessibility, navigation and maintainability. Choose elements by meaning, not appearance; CSS controls appearance. Avoid using clickable divs when a native button is appropriate."
+  },
+  {
+    "id": "css-layout",
+    "title": "CSS Flexbox and Grid",
+    "questions": [
+      "Flexbox vs CSS Grid",
+      "CSS one dimensional two dimensional layout",
+      "When use Flexbox or Grid",
+      "CSS justify content align items",
+      "Responsive CSS layout interview"
+    ],
+    "answer": "Flexbox lays items out mainly along one axis and is useful for rows, columns and alignment. Grid controls rows and columns together and works well for two-dimensional layouts. Both can be responsive; use the one matching the structure. justify-content and align-items operate relative to the selected layout axes."
+  },
+  {
+    "id": "cors",
+    "title": "CORS and browser same-origin policy",
+    "questions": [
+      "Explain CORS cross origin resource sharing",
+      "CORS preflight OPTIONS request",
+      "Why browser blocks cross origin fetch",
+      "Access Control Allow Origin explanation",
+      "CORS vs authentication"
+    ],
+    "answer": "The same-origin policy restricts scripts' cross-origin access. CORS response headers tell the browser which origins and methods may access a response; certain requests trigger an OPTIONS preflight. Configure explicit trusted origins and credentials correctly. CORS is a browser policy, not server authentication or authorization."
+  },
+  {
+    "id": "jwt",
+    "title": "JWT and session authentication",
+    "questions": [
+      "Explain JWT token authentication",
+      "JWT header payload signature",
+      "JWT vs server session",
+      "Access token refresh token JWT",
+      "How verify JWT securely"
+    ],
+    "answer": "A typical signed JWT contains base64url header, payload and signature. The payload is not automatically encrypted. The server must validate signature using an expected algorithm/key and check expiry, issuer, audience and relevant authorization. Access tokens should be short-lived and refresh tokens protected. Server sessions store state server-side and send an opaque session identifier."
+  },
+  {
+    "id": "auth-authz",
+    "title": "Authentication and authorization",
+    "questions": [
+      "Difference authentication authorization",
+      "Authentication vs authorization API",
+      "Who are you vs access rights",
+      "Role based access control RBAC",
+      "Authn Authz interview"
+    ],
+    "answer": "Authentication establishes identity; authorization decides which resources/actions that identity may access. A signed-in user may still lack permission to read another student's data. Validate authorization server-side for every protected resource/action, using ownership, roles or policies as appropriate. Never rely solely on hiding UI buttons."
+  },
+  {
+    "id": "cookies-storage",
+    "title": "Cookies and browser storage",
+    "questions": [
+      "Difference cookies localStorage sessionStorage",
+      "Browser storage for tokens",
+      "HttpOnly secure sameSite cookies",
+      "Local storage vs session storage",
+      "How cookies are sent in requests"
+    ],
+    "answer": "Cookies may be automatically sent with matching HTTP requests and can use HttpOnly, Secure and SameSite attributes. localStorage persists per origin and is accessible to same-origin JavaScript; sessionStorage is scoped to a page session. JavaScript-accessible storage is exposed to XSS. Use a threat-model-appropriate authentication design, not sensitive data in plain localStorage by default."
+  },
+  {
+    "id": "sql-injection",
+    "title": "SQL injection prevention",
+    "questions": [
+      "What is SQL injection and prevention",
+      "Prepared statements parameterized queries",
+      "SQL injection secure database coding",
+      "Avoid string concatenation SQL user input",
+      "SQL input validation security"
+    ],
+    "answer": "SQL injection occurs when untrusted input changes query structure. Use parameterized queries or prepared statements, vetted ORM APIs, least-privilege database credentials, and context-appropriate validation. Do not concatenate untrusted text into SQL. For identifiers that cannot be parameterized, use a fixed allowlist."
+  },
+  {
+    "id": "xss-csrf",
+    "title": "XSS versus CSRF",
+    "questions": [
+      "Difference XSS and CSRF",
+      "Cross site scripting cross site request forgery",
+      "Prevent XSS CSRF web security",
+      "XSS output encoding CSRF token",
+      "Browser vulnerability XSS versus CSRF"
+    ],
+    "answer": "XSS lets injected script run in an application origin; prevent it with context-appropriate output encoding, safe rendering, sanitization where required and CSP defense-in-depth. CSRF tricks a victim's authenticated browser into sending an unwanted request; apply appropriate CSRF tokens, SameSite cookies and origin checks. They are different threats."
+  },
+  {
+    "id": "cloud-basics",
+    "title": "Cloud computing service models",
+    "questions": [
+      "Explain cloud IaaS PaaS SaaS",
+      "Difference IaaS PaaS SaaS",
+      "Cloud computing deployment models",
+      "Public private hybrid cloud",
+      "Cloud services models interview"
+    ],
+    "answer": "IaaS provides virtualized infrastructure, leaving customers more OS/application responsibility. PaaS provides a managed application runtime/platform. SaaS provides a complete hosted application. Responsibility boundaries vary by service; all use some shared-responsibility model. Public, private and hybrid describe deployment approaches, not service layers."
+  },
+  {
+    "id": "docker",
+    "title": "Docker containers versus virtual machines",
+    "questions": [
+      "Explain Docker image container",
+      "Docker vs virtual machine",
+      "Dockerfile image and container",
+      "Container isolation Docker basics",
+      "Why use Docker in deployment"
+    ],
+    "answer": "A container packages a process and its dependencies while generally sharing the host kernel with isolated namespaces and resource controls. A VM runs its own guest OS on virtual hardware. Docker images are build artifacts; containers are running instances. Containers tend to start quickly, but isolation and portability depend on the host/runtime."
+  },
+  {
+    "id": "ci-cd",
+    "title": "CI/CD fundamentals",
+    "questions": [
+      "Explain continuous integration continuous delivery deployment",
+      "CI CD pipeline GitHub Actions",
+      "Difference CI and CD",
+      "Automated tests build deployment pipeline",
+      "Continuous deployment vs delivery"
+    ],
+    "answer": "Continuous integration frequently integrates small changes with automated builds and tests. Continuous delivery keeps changes releasable; continuous deployment automatically releases passing changes to production. Typical pipeline steps include lint/test, build, security checks, artifact creation, deployment and monitoring. Use approvals for risky changes."
+  },
+  {
+    "id": "git-merge-rebase",
+    "title": "Git merge and rebase",
+    "questions": [
+      "Git merge vs rebase difference",
+      "Rebase commits Git branch",
+      "Merge commit versus linear history",
+      "Resolve Git conflict merge rebase",
+      "When to use git rebase"
+    ],
+    "answer": "Merge integrates histories, often creating a merge commit if they diverged. Rebase replays commits onto another base, producing new commit IDs and often a linear history. Avoid rebasing publicly shared commits without coordination. Resolve conflicts, test the result, and use safe ref-update practices."
+  },
+  {
+    "id": "testing",
+    "title": "Software testing levels",
+    "questions": [
+      "Unit integration system acceptance testing",
+      "Explain software testing types",
+      "Unit test vs integration test",
+      "Regression testing software",
+      "Functional versus nonfunctional testing"
+    ],
+    "answer": "Unit tests target isolated functions/components, integration tests verify interactions between components or services, and end-to-end tests exercise user workflows in a realistic system. Regression tests guard against previously fixed defects; nonfunctional tests address qualities such as performance and accessibility. Use a balanced test strategy."
+  },
+  {
+    "id": "http-status",
+    "title": "HTTP status codes",
+    "questions": [
+      "Explain HTTP status codes 200 400 500",
+      "HTTP 401 vs 403",
+      "Difference 404 and 500 response",
+      "REST API status codes",
+      "HTTP 201 204 429 meanings"
+    ],
+    "answer": "401 means valid authentication credentials are required or not accepted; 403 means the server refuses the request despite understanding it. Other common codes: 200 OK, 201 Created, 204 No Content, 400 Bad Request, 404 Not Found, 429 Too Many Requests, 500 Internal Server Error. Choose responses consistent with security and semantics."
+  },
+  {
+    "id": "load-balancing",
+    "title": "Load balancing and scalability",
+    "questions": [
+      "Explain load balancer horizontal vertical scaling",
+      "Horizontal vs vertical scaling",
+      "Load balancing round robin health check",
+      "Scalability server architecture",
+      "Why distribute traffic across servers"
+    ],
+    "answer": "Vertical scaling adds resources to one machine; horizontal scaling adds instances. A load balancer distributes requests to healthy backends using rules such as round-robin or least connections. Stateful workloads may need shared session/storage design. Health checks and observability help avoid routing traffic to failing instances."
+  },
+  {
+    "id": "caching",
+    "title": "Caching fundamentals",
+    "questions": [
+      "Explain caching cache hit miss TTL",
+      "Cache aside pattern",
+      "Cache invalidation application",
+      "Redis cache database queries",
+      "Why caching improves performance"
+    ],
+    "answer": "A cache stores frequently accessed results closer to consumers. A hit returns cached data; a miss fetches/computes it and may populate the cache. TTL limits freshness duration. Cache-aside loads on demand, but stale data, eviction, invalidation and concurrent misses must be considered. Cache only data safe to share in that scope."
+  },
+  {
+    "id": "ml-supervised",
+    "title": "Supervised and unsupervised learning",
+    "questions": [
+      "Difference supervised unsupervised machine learning",
+      "Supervised learning labeled data",
+      "Classification regression clustering difference",
+      "Examples of unsupervised learning",
+      "ML methods supervised versus unsupervised"
+    ],
+    "answer": "Supervised learning trains using input-output labels, such as classification or regression. Unsupervised learning finds patterns without target labels, e.g. clustering or dimensionality reduction. Choose according to available labels and task. Evaluation methods differ; clustering quality is not the same as classification accuracy."
+  },
+  {
+    "id": "ml-overfit",
+    "title": "Overfitting and train test split",
+    "questions": [
+      "Explain machine learning overfitting underfitting",
+      "Train validation test split ML",
+      "Prevent model overfitting regularization",
+      "Overfit vs underfit bias variance",
+      "Why hold out testing data"
+    ],
+    "answer": "Overfitting occurs when a model learns training-specific noise/patterns instead of generalizable relationships. Underfitting is insufficient model capacity or learning. Use independent train, validation and test splits; choose hyperparameters on validation, not final test data. Regularization, more representative data and early stopping can help."
+  },
+  {
+    "id": "ml-metrics",
+    "title": "Classification evaluation metrics",
+    "questions": [
+      "Explain precision recall f1 accuracy",
+      "Confusion matrix classification metrics",
+      "Precision recall difference",
+      "F1 score formula",
+      "Accuracy imbalanced classification"
+    ],
+    "answer": "Precision=TP/(TP+FP) asks how many predicted positives are truly positive. Recall=TP/(TP+FN) asks how many actual positives are detected. F1=2*precision*recall/(precision+recall). Accuracy=(TP+TN)/all. Choose metrics for the task and handle zero denominators explicitly; accuracy can hide class imbalance."
+  },
+  {
+    "id": "ml-rag-finetune",
+    "title": "RAG versus fine-tuning",
+    "questions": [
+      "Explain RAG vs fine tuning LLM",
+      "Retrieval augmented generation vs training",
+      "Fine tuning versus prompting language model",
+      "When use RAG or LoRA",
+      "LLM knowledge retrieval model tuning"
+    ],
+    "answer": "RAG retrieves relevant documents at inference and passes context to a generative model; it can update knowledge without retraining. Fine-tuning changes trainable weights or adapters using examples to adapt behavior/style. Use retrieval for current or source-backed facts and fine-tuning for consistent task behavior, after evaluating costs and quality. A retrieval-only system is not a generative LLM."
+  },
+  {
+    "id": "simple-interest",
+    "title": "Simple interest",
+    "questions": [
+      "Simple interest formula aptitude",
+      "Calculate principal rate time interest",
+      "Simple interest amount formula",
+      "Interest on principal yearly aptitude",
+      "Find SI percentage math"
+    ],
+    "answer": "Simple interest SI=P×R×T/100, where P is principal, R annual percent rate, T years. Total amount=P+SI. Example ₹5,000 at 8% for 2 years earns ₹800 simple interest. Match time to the rate period."
+  },
+  {
+    "id": "compound-interest",
+    "title": "Compound interest",
+    "questions": [
+      "Compound interest formula aptitude",
+      "Calculate interest compounded annually",
+      "Difference simple compound interest",
+      "Amount P times one plus r formula",
+      "Compound interest two years calculation"
+    ],
+    "answer": "For annual compounding, A=P(1+r)^t with r as a decimal annual rate and t in years; compound interest=A-P. For m compounding periods per year, A=P(1+r/m)^(mt) assuming the stated nominal annual rate. Example 1000 at 10% annually for 2 years grows to 1210."
+  },
+  {
+    "id": "ratio-proportion",
+    "title": "Ratio and proportion",
+    "questions": [
+      "Explain ratio proportion aptitude",
+      "Divide amount in ratio",
+      "Ratio sharing example aptitude",
+      "Direct inverse proportion formulas",
+      "Solve proportional quantities"
+    ],
+    "answer": "Add ratio parts: 2+3=5. The first share is total×2/5, the second total×3/5. For 250, shares are 100 and 150. A proportion equates two ratios, so a/b=c/d implies ad=bc for nonzero denominators."
+  },
+  {
+    "id": "averages",
+    "title": "Averages and weighted mean",
+    "questions": [
+      "Average formula aptitude",
+      "Find mean of numbers",
+      "Weighted average math",
+      "Average speed versus arithmetic average",
+      "Combined average groups"
+    ],
+    "answer": "Average=sum/count. For groups with sizes n1,n2 and means a1,a2, combined mean=(n1*a1+n2*a2)/(n1+n2). Do not take the unweighted mean of group means unless the groups have equal size."
+  },
+  {
+    "id": "mixtures",
+    "title": "Mixtures and alligation",
+    "questions": [
+      "Explain alligation mixture aptitude",
+      "Mixture concentration ratio formula",
+      "Alligation rule cheaper dearer",
+      "Mix liquids different concentrations",
+      "Weighted mixture aptitude problem"
+    ],
+    "answer": "Use weighted average: amounts x and y satisfy (20x+50y)/(x+y)=30, giving 10x=20y, so x:y=2:1. Alligation gives low:high=(50-30):(30-20)=20:10=2:1. Ensure target lies between concentrations."
+  },
+  {
+    "id": "permutation-combination",
+    "title": "Permutations and combinations",
+    "questions": [
+      "Difference permutation combination aptitude",
+      "nPr nCr formulas",
+      "Order matters permutations combinations",
+      "Choose r objects from n",
+      "Arrange people selection math"
+    ],
+    "answer": "Use permutation when order matters: nPr=n!/(n-r)!. Use combination when order does not matter: nCr=n!/[r!(n-r)!]. For 5 distinct objects chosen 2 at a time: 5P2=20 ordered selections; 5C2=10 unordered pairs. These formulas assume no repetition and 0<=r<=n."
+  },
+  {
+    "id": "number-series",
+    "title": "Number series reasoning",
+    "questions": [
+      "How solve number series reasoning",
+      "Find missing number pattern series",
+      "Aptitude arithmetic geometric sequence",
+      "Number series patterns differences",
+      "Reasoning sequence tips"
+    ],
+    "answer": "Check consecutive differences, ratios, alternating subsequences, squares/cubes, and second differences. Prefer the simplest rule consistent with all terms and options; many sequences are ambiguous without constraints. Example 2,5,8,11 follows +3, so next is 14 under that pattern."
+  },
+  {
+    "id": "ages",
+    "title": "Age problems",
+    "questions": [
+      "Age problems aptitude equations",
+      "Father son age ratio problem",
+      "Solve present future ages",
+      "Ages word problem linear equations",
+      "Age difference remains constant"
+    ],
+    "answer": "Assign present ages as variables. Translate past and future ages by subtracting or adding the same number of years; age differences remain constant. Convert ratio or total statements to equations, solve, then verify nonnegative realistic ages and requested time point."
+  },
+  {
+    "id": "hcf-lcm-aptitude",
+    "title": "HCF and LCM aptitude",
+    "questions": [
+      "HCF LCM aptitude questions",
+      "Find LCM of 12 and 18",
+      "Highest common factor lowest common multiple",
+      "LCM of repeating events",
+      "HCF divisibility arithmetic"
+    ],
+    "answer": "HCF (GCD) is the largest positive integer dividing both values. LCM is the smallest positive common multiple for positive inputs. For 12 and 18, HCF=6 and LCM=36. Repeating-event alignment often uses LCM; dividing into largest equal groups often uses HCF."
+  },
+  {
+    "id": "data-interpretation",
+    "title": "Data interpretation strategies",
+    "questions": [
+      "Table chart data interpretation aptitude",
+      "How solve DI graph questions",
+      "Percentage change in data interpretation",
+      "Bar chart pie chart aptitude tips",
+      "DI calculations placement exam"
+    ],
+    "answer": "Read title, legend, units and time period first. Identify the requested numerator/denominator, write the exact formula, estimate to spot errors, then calculate. Common tasks are totals, ratios, averages and percentage changes. In pie charts, sector share equals angle/360. Do not assume missing data or compare incompatible units."
+  },
+  {
+    "id": "logical-syllogism",
+    "title": "Logical syllogisms",
+    "questions": [
+      "Explain syllogism reasoning",
+      "All some no statements Venn diagram",
+      "Syllogism conclusion validity",
+      "Aptitude syllogism method",
+      "Logical deduction categorical statements"
+    ],
+    "answer": "Translate statements into set relationships. All A are B means A is subset of B; no A are B means disjoint; some A are B means a nonempty intersection. Test whether a conclusion follows in every model consistent with premises, not whether it is merely possible. Do not infer existence from universal statements alone unless the test specifies that convention."
+  },
+  {
+    "id": "coding-decimal-binary",
+    "title": "Decimal to binary conversion",
+    "questions": [
+      "Convert decimal to binary number",
+      "Binary conversion using division by 2",
+      "Python decimal binary conversion",
+      "Find binary digits of integer",
+      "Decimal to binary algorithm"
+    ],
+    "answer": "Repeatedly divide n by 2, recording each remainder. Read remainders in reverse to obtain binary digits. Example 13 produces remainders 1,0,1,1, reversed to 1101. Zero is represented as 0. Python bin(n) returns a string such as '0b1101'. For positive n, time is O(log n) digit operations."
+  },
+  {
+    "id": "hr-relocation",
+    "title": "HR relocation and flexibility",
+    "questions": [
+      "How answer relocation question interview",
+      "Are you willing to relocate fresher",
+      "HR location flexibility answer",
+      "Relocation interview response",
+      "Willingness travel HR question"
+    ],
+    "answer": "Answer honestly. If flexible, mention preferred locations and willingness within reasonable constraints. If not, explain your actual constraints professionally and ask about the role's locations or remote options. Do not promise relocation if you cannot do it."
+  },
+  {
+    "id": "hr-project",
+    "title": "Explain a project in interviews",
+    "questions": [
+      "How explain project in technical interview",
+      "Project introduction fresher interview",
+      "Describe project architecture challenges contribution",
+      "Tell me about your final year project",
+      "Project interview answer structure"
+    ],
+    "answer": "Start with the problem and intended users. Describe your solution, architecture/technology choices, your own contribution, one challenge and how you tested or solved it. Finish with verified impact or a next improvement. Be ready to explain data flow, trade-offs and limitations; do not invent users or metrics."
+  },
+  {
+    "id": "hr-failure",
+    "title": "Discuss a failure in interviews",
+    "questions": [
+      "Tell me about a failure HR interview",
+      "Interview answer biggest mistake",
+      "Describe a setback and learning STAR",
+      "Failure behavioral question fresher",
+      "How answer challenge faced failure"
+    ],
+    "answer": "Choose a real, appropriate example. Give concise context, take responsibility for your part, explain concrete corrective action and what you learned, and describe how your approach changed. Avoid blaming others or inventing outcomes. Use the STAR structure with emphasis on action and learning."
+  },
+  {
+    "id": "hr-teamwork",
+    "title": "Teamwork and conflict interviews",
+    "questions": [
+      "How handle team conflict interview",
+      "Teamwork question HR fresher",
+      "Disagreement with teammate interview",
+      "Describe teamwork example",
+      "Conflict resolution behavioral interview"
+    ],
+    "answer": "Describe the shared goal and disagreement objectively, listen to the other view, compare evidence or constraints, and agree on a practical next step. Give a real example showing your contribution and outcome. Avoid presenting disagreement as winning an argument."
+  },
+  {
+    "id": "hr-salary",
+    "title": "HR salary expectations",
+    "questions": [
+      "How answer expected salary fresher interview",
+      "Salary expectation HR question",
+      "What is your salary expectations fresher",
+      "Compensation interview answer",
+      "How discuss salary professionally"
+    ],
+    "answer": "If the hiring program has a stated package, confirm you understand it and ask about structure if necessary. Otherwise state a researched range consistent with the role and location or say you are open to discussing the company's range. Be honest about your preferences; distinguish CTC from take-home pay."
+  },
+  {
+    "id": "interview-questions-to-ask",
+    "title": "Questions to ask an interviewer",
+    "questions": [
+      "Do you have any questions for us",
+      "What to ask HR interviewer at end",
+      "Questions for technical hiring manager",
+      "Interview closing question examples",
+      "Good questions at interview end"
+    ],
+    "answer": "Ask about the team's current work, expectations in the first months, mentorship, training, review process or role priorities. For example: “What would success look like in the first 90 days?” Avoid questions already answered; choose two relevant questions and thank the interviewer."
+  },
+  {
+    "id": "resume-project-bullets",
+    "title": "Resume project bullet writing",
+    "questions": [
+      "Write project bullet points fresher resume",
+      "How quantify projects on resume",
+      "Resume project achievement bullet examples",
+      "Use action technology impact resume",
+      "Describe full stack project in CV"
+    ],
+    "answer": "Use Action + What you built + Technology + verified outcome. Example: “Built a placement progress dashboard using React and Supabase; added topic completion tracking and daily revision views.” Include results only when confirmed. Choose relevant, specific details and keep each bullet concise."
+  },
+  {
+    "id": "infosys-prep",
+    "title": "Infosys placement practice",
+    "questions": [
+      "How prepare Infosys system engineer placement",
+      "Infosys SE aptitude coding preparation",
+      "Infosys interview preparation roadmap",
+      "Infosys fresher reasoning verbal study",
+      "Infosys placement mock practice"
+    ],
+    "answer": "Practice reasoning, numerical aptitude, English comprehension, programming basics and pseudocode; review OOP, SQL, DSA basics, and your projects for interviews. Do timed practice and review mistakes. This is general preparation guidance, not a confirmed current test pattern; check your official drive instructions."
+  },
+  {
+    "id": "capgemini-prep",
+    "title": "Capgemini placement practice",
+    "questions": [
+      "How prepare Capgemini Exceller assessment",
+      "Capgemini technical debugging practice",
+      "Capgemini placement English coding preparation",
+      "Capgemini cognitive assessment study plan",
+      "Capgemini fresher interview topics"
+    ],
+    "answer": "Revise programming basics and debugging, OOP, DBMS/SQL, DSA, English communication and logical reasoning. Practice analyzing code output and fixing errors, then complete timed drills. Use mock HR and technical interviews. Actual assessment sections and permitted tools vary; confirm official drive instructions."
+  },
+  {
+    "id": "ibm-prep",
+    "title": "IBM placement practice",
+    "questions": [
+      "Prepare IBM associate system engineer coding",
+      "IBM ASE placement interview prep",
+      "IBM coding assessment study topics",
+      "IBM SHL spoken English preparation",
+      "IBM fresher technical mock preparation"
+    ],
+    "answer": "Practice easy-to-medium arrays/strings, loops, conditions, dictionaries/hash maps, SQL and programming fundamentals. Explain project architecture and trade-offs aloud; practice behavioral and English communication questions. Use timed mocks. Refer to your official campus notice for current rounds and rules."
+  },
+  {
+    "id": "accenture-prep",
+    "title": "Accenture placement practice",
+    "questions": [
+      "Prepare Accenture packaged app developer associate",
+      "Accenture fresher technical assessment topics",
+      "Accenture placement coding cognitive prep",
+      "Accenture PADA interview preparation",
+      "Accenture fresher role interview practice"
+    ],
+    "answer": "Review basic programming, DSA, OOP, databases, web/API fundamentals, testing and version control. Practice logical reasoning, communication and short coding tasks; prepare project and teamwork examples. Specific rounds, technologies and assessment sections depend on the hiring notice, so check your official invitation."
   }
 ]

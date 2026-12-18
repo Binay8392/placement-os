@@ -1,0 +1,26 @@
+{
+  "datasetSha256": "514d6366e7b5d5271419d5004406a745feef41c3c6a572a3e1ec43326811cad9",
+  "optimizedOn": "evaluation.json + expanded-validation.json + validation-negatives.json",
+  "validationPositiveCount": 189,
+  "validationNegativeCount": 28,
+  "baselineExpanded": {
+    "correct": 128,
+    "wrong": 4,
+    "refused": 57,
+    "negativeAccepted": 2,
+    "negativeRefused": 26
+  },
+  "settings": {
+    "neighborBlend": 0.6,
+    "minSimilarity": 0.38,
+    "minMargin": 0.13,
+    "minCoverage": 0.45
+  },
+  "selected": {
+    "correct": 139,
+    "wrong": 0,
+    "refused": 50,
+    "negativeAccepted": 0,
+    "negativeRefused": 28
+  }
+}
