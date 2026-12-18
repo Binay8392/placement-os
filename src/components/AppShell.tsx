@@ -143,7 +143,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           {children}
         </main>
       </div>
-      <FloatingChat />
+      {location.pathname !== '/ai-chat' &&
+        !location.pathname.startsWith('/coding-lab/assessment') &&
+        !location.pathname.startsWith('/game-arena/assessment') && <FloatingChat />}
       <BottomNav />
     </div>
   );
