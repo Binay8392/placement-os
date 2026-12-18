@@ -1,10 +1,10 @@
-"""Train the first-party PrepTrack AI Core sparse retrieval model.
+"""Fit PrepTrack AI Core's labeled sparse retrieval model (stdlib only).
 
-No GPU, external model, API, or third-party Python package is required.
-Fit inverse document-frequency weights and normalized training vectors on the
-original labeled question corpus. Evaluation questions are never read here.
+Training learns document-frequency weights, normalized example vectors and
+supervised class centroids from the original placement question corpus.
+The held-out evaluation data is never used to fit those weights.
 """
-from collections import Counter
+from collections import Counter, defaultdict
 from math import log, sqrt
 from pathlib import Path
 import hashlib
@@ -13,24 +13,46 @@ import re
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
+VERSION = "0.3.0"
 STOP = set("a an the is are was were be been being what which who why how where when do does did can could would should will shall i me my we our you your it its this that these those of to for from with by as at on in into about and or than then s using use explain define example examples difference different give tell please work works make get need help does".split())
+ALIASES = {
+    "indices": "index", "indexes": "index", "indexing": "index",
+    "queries": "query", "matrices": "matrix", "vertices": "vertex",
+    "classes": "class", "processes": "process", "addresses": "address",
+    "equals": "equality", "equal": "equality", "comparison": "compare",
+    "strings": "string", "tuples": "tuple", "lists": "list",
+    "arrays": "array", "joins": "join", "loops": "loop",
+    "threads": "thread", "objects": "object", "methods": "method",
+    "functions": "function", "exceptions": "exception", "generators": "generator",
+    "decorators": "decorator", "promises": "promise",
+    "duplicates": "duplicate", "zeroes": "zero", "zeros": "zero",
+    "numbers": "number", "values": "value", "elements": "element",
+    "components": "component", "transactions": "transaction",
+    "algorithms": "algorithm", "structures": "structure",
+    "weaknesses": "weakness", "strengths": "strength",
+    "interviews": "interview", "questions": "question",
+    "constraints": "constraint", "conditions": "condition",
+}
 
 def words(text):
-    return [word for word in re.findall(r"[a-z0-9]+(?:\+\+|#)?", text.lower())
-            if word not in STOP and len(word) > 1]
+    text = text.lower().replace("===", " strictequality ").replace("==", " equality ").replace("!=", " inequality ")
+    tokens = [ALIASES.get(word, word) for word in re.findall(r"[a-z0-9]+(?:\+\+|#)?", text)]
+    return [word for word in tokens if word not in STOP and len(word) > 1]
 
 def features(text):
     tokens = words(text)
     return tokens + [a + " " + b for a, b in zip(tokens, tokens[1:])]
 
+def normalize(weighted):
+    norm = sqrt(sum(value * value for value in weighted.values()))
+    return {term: round(value / norm, 7) for term, value in sorted(weighted.items()) if value} if norm else {}
+
 def vector(text, idf):
     counts = Counter(features(text))
-    weighted = {term: (1 + log(count)) * idf[term] * (0.55 if " " in term else 1)
-                for term, count in counts.items() if term in idf}
-    norm = sqrt(sum(value * value for value in weighted.values()))
-    return {term: round(value / norm, 7) for term, value in sorted(weighted.items())} if norm else {}
+    return normalize({term: (1 + log(count)) * idf[term] * (0.55 if " " in term else 1)
+                      for term, count in counts.items() if term in idf})
 
-def main():
+def build_model():
     source = (HERE / "dataset.json").read_bytes()
     dataset = json.loads(source)
     documents = [(entry["id"], q) for entry in dataset for q in entry["questions"]]
@@ -39,21 +61,36 @@ def main():
     frequencies = Counter(term for _, question in documents for term in set(features(question)))
     idf = {term: round(log((1 + len(documents)) / (1 + count)) + 1, 7)
            for term, count in sorted(frequencies.items())}
-    model = {
-        "version": "0.1.0", "kind": "tfidf-nearest-neighbor",
+    vectors = [{"topic": label, "weights": vector(q, idf)} for label, q in documents]
+    aggregate = defaultdict(Counter)
+    for item in vectors:
+        aggregate[item["topic"]].update(item["weights"])
+    centroids = [{"topic": label, "weights": normalize(weights)} for label, weights in sorted(aggregate.items())]
+    return {
+        "version": VERSION, "kind": "tfidf-neighbor-centroid",
         "trainingExamples": len(documents), "topicCount": len(dataset),
         "datasetSha256": hashlib.sha256(source).hexdigest(),
-        "stopWords": sorted(STOP), "idf": idf,
+        "stopWords": sorted(STOP), "aliases": ALIASES, "idf": idf,
         "topics": {e["id"]: {"title": e["title"], "answer": e["answer"]} for e in dataset},
-        "vectors": [{"topic": label, "weights": vector(q, idf)} for label, q in documents],
+        "vectors": vectors, "centroids": centroids,
     }
+
+def main():
+    model = build_model()
+    calibration = json.loads((HERE / "calibration.json").read_text())
+    assert calibration["datasetSha256"] == model["datasetSha256"], "run tune.py after changing the corpus"
+    model["settings"] = calibration["settings"]
     destination = ROOT / "src/lib/preptrack-ai/model.generated.ts"
     destination.parent.mkdir(parents=True, exist_ok=True)
     serialized = json.dumps(model, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
     destination.write_text("// Generated by model/preptrack-ai/train.py. Do not edit manually.\n"
                            "import type { Model } from \"./types.ts\";\n"
                            "export const trainedModel: Model = " + serialized + ";\n", encoding="utf-8")
-    print(f"Trained {model['version']}: {len(documents)} examples, {len(dataset)} topics, {len(idf)} learned features; {destination.stat().st_size:,} bytes.")
+    metadata = {key: model[key] for key in ("version", "kind", "trainingExamples", "topicCount", "datasetSha256")}
+    (destination.parent / "metadata.generated.ts").write_text(
+        "// Generated by model/preptrack-ai/train.py. Do not edit manually.\n"
+        "export const coreMetadata = " + json.dumps(metadata, separators=(",", ":")) + " as const;\n")
+    print(f"Trained {model['version']}: {model['trainingExamples']} examples, {model['topicCount']} topics, {len(model['idf'])} learned features; {destination.stat().st_size:,} bytes.")
 
 if __name__ == "__main__":
     main()

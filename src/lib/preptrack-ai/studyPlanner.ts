@@ -1,4 +1,5 @@
 import type { ChatMessage } from "../chatService.ts";
+import { coreMetadata } from "./metadata.generated.ts";
 
 /** Local, deterministic planner. It uses only information explicitly stated in this chat. */
 const PLAN_HEADER = "**Your placement study routine**";
@@ -198,6 +199,9 @@ export function smallTalkReply(text: string): string | null {
   const normalized = text.trim().toLowerCase().replace(/[.!?]+$/, "");
   if (/^(?:hi|hello|hey|good morning|good evening|good afternoon|hi there|hello there)$/.test(normalized)) {
     return "Hi! I'm PrepTrack Core, your local placement-preparation assistant. Ask me about coding, SQL, aptitude, interview concepts, or say **make a routine for me** to create a study plan.";
+  }
+  if (/^(?:show topics|list topics|what topics (?:do you cover|can you answer)|what can i ask|show (?:me )?(?:your )?knowledge)$/.test(normalized)) {
+    return `**PrepTrack Core — ${coreMetadata.topicCount} placement topics**\n\n- **Coding & DSA:** arrays, search, sorting, hashing, graphs, trees, heaps, dynamic programming, and common coding patterns.\n- **Python / Java / C++:** syntax, collections, functions, OOP, exceptions and language-specific concepts.\n- **SQL and DBMS:** joins, filters, aggregation, subqueries, window functions, transactions, normalization and indexes.\n- **CS & web:** OS, networks, JavaScript, React, APIs, security basics, cloud, Docker and Git.\n- **Aptitude:** percentage, time and work, ratios, probability, series, data interpretation and more.\n- **Placement prep:** company practice plans, HR, interviews, resumes and customizable daily study routines.\n\nTry “sum of all even numbers in an array”, “SQL window functions”, “Python generators”, or “make a routine for me”. Core retrieves curated answers; it is not a generative LLM.`;
   }
   if (/^(?:who are you|what can you do|how can you help me|what can you help me with|what is your name)$/.test(normalized)) {
     return "I'm **PrepTrack Core**, your local placement assistant. I answer curated technical and placement questions and create study routines based on your available time and goals. I am not a generative language model and don't access your personal progress automatically.";

@@ -80,4 +80,4 @@ The Vite application is configured for Vercel with SPA route fallback. Supabase 
 
 ## PrepTrack AI Core
 
-The AI chat now includes PrepTrack AI Core v0.2, a first-party lightweight retrieval model for 59 placement topics with a local conversational study planner. Train it locally with `python model/preptrack-ai/train.py`, run `npm run test:preptrack-ai` on Node 24+, and see the [model card and experimental LLM training recipe](model/preptrack-ai/README.md). Cloud AI remains an explicit separate mode.
+The AI chat now includes PrepTrack AI Core v0.3.0, a first-party calibrated lightweight retrieval model for 189 placement topics with a local conversational study planner. Calibrate and train it locally with `python model/preptrack-ai/tune.py` and `python model/preptrack-ai/train.py`, run `npm run test:preptrack-ai` on Node 24+, and see the [model card and experimental LLM training recipe](model/preptrack-ai/README.md). Cloud AI remains an explicit separate mode.

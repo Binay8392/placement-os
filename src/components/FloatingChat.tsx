@@ -62,11 +62,15 @@ export function FloatingChat() {
                 <ChatRobot size={64} />
                 <p>{engine === "local" ? "Ask about DSA, SQL, interviews, aptitude, or make a study routine." : "Ask about coding, interviews or placement preparation."}</p>
                 {engine === "local" && (
-                  <button type="button" disabled={!user || isLoading}
-                    onClick={() => void send("Make a routine for me")}
-                    className="rounded-lg border border-border px-3 py-2 text-xs font-medium hover:bg-muted disabled:opacity-50">
-                    Make a study routine
-                  </button>
+                  <div className="flex flex-wrap justify-center gap-2">
+                    {["Make a study routine", "Show topics"].map(label => (
+                      <button key={label} type="button" disabled={!user || isLoading}
+                        onClick={() => void send(label === "Show topics" ? label : "Make a routine for me")}
+                        className="rounded-lg border border-border px-3 py-2 text-xs font-medium hover:bg-muted disabled:opacity-50">
+                        {label}
+                      </button>
+                    ))}
+                  </div>
                 )}
               </div>
             )}

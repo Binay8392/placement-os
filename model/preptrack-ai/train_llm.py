@@ -23,9 +23,14 @@ def prepare(output):
                              {"role": "user", "content": q},
                              {"role": "assistant", "content": topic["answer"]}]}
     train = [chat(q, topic) for topic in topics.values() for q in topic["questions"]]
+    development = sum([json.loads((HERE / name).read_text()) for name in
+                       ("evaluation.json", "expanded-validation.json")], [])
     validation = [chat(item["question"], topics[item["expected"]])
-                  for item in json.loads((HERE / "evaluation.json").read_text())
-                  if item["expected"] in topics]
+                  for item in development if item["expected"] in topics]
+    training_questions = {row["messages"][1]["content"].casefold() for row in train}
+    assert all(row["messages"][1]["content"].casefold() not in training_questions for row in validation)
+    for name in ("holdout.json", "expanded-holdout.json"):
+        assert not any(item["question"].casefold() in training_questions for item in json.loads((HERE / name).read_text()))
     output.mkdir(parents=True, exist_ok=True)
     for name, rows in [("train", train), ("validation", validation)]:
         path = output / (name + ".jsonl")

@@ -1,4 +1,11 @@
 export type Weights = Record<string, number>;
+export type WeightedTopic = { topic: string; weights: Weights };
+export type Calibration = {
+  neighborBlend: number;
+  minSimilarity: number;
+  minMargin: number;
+  minCoverage: number;
+};
 export type Model = {
   version: string;
   kind: string;
@@ -6,7 +13,10 @@ export type Model = {
   trainingExamples: number;
   datasetSha256: string;
   stopWords: string[];
+  aliases: Record<string, string>;
   idf: Weights;
   topics: Record<string, { title: string; answer: string }>;
-  vectors: Array<{ topic: string; weights: Weights }>;
+  vectors: WeightedTopic[];
+  centroids: WeightedTopic[];
+  settings: Calibration;
 };

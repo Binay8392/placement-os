@@ -1,0 +1,522 @@
+[
+  {
+    "question": "How can I add all even integers in a Python list?",
+    "expected": "even-sum"
+  },
+  {
+    "question": "How do I get the second highest distinct value in an array in one scan?",
+    "expected": "second-largest"
+  },
+  {
+    "question": "How can I reverse an array without creating a copy?",
+    "expected": "reverse-array"
+  },
+  {
+    "question": "How can I rotate an array k positions to the right?",
+    "expected": "rotate-array"
+  },
+  {
+    "question": "How do I find a missing value when every other integer from 0 through n occurs once?",
+    "expected": "missing-number"
+  },
+  {
+    "question": "How can I move all zeros to the end without changing the order of nonzero elements?",
+    "expected": "move-zeroes"
+  },
+  {
+    "question": "How do I compact distinct values of a sorted array into its first positions?",
+    "expected": "remove-duplicates"
+  },
+  {
+    "question": "How can I determine whether a string reads the same back to front?",
+    "expected": "palindrome"
+  },
+  {
+    "question": "How do I verify two strings have identical character counts?",
+    "expected": "anagram"
+  },
+  {
+    "question": "How do I locate the earliest letter that appears only once in a string?",
+    "expected": "first-unique"
+  },
+  {
+    "question": "How can I find the largest sum of a nonempty contiguous subarray in linear time?",
+    "expected": "kadane"
+  },
+  {
+    "question": "How do I combine two ascending arrays without sorting again?",
+    "expected": "merge-arrays"
+  },
+  {
+    "question": "How can I validate a string made of different types of brackets?",
+    "expected": "valid-parentheses"
+  },
+  {
+    "question": "How does a priority queue implemented with a binary heap work?",
+    "expected": "heap"
+  },
+  {
+    "question": "How can I maintain the k largest values while reading a stream of numbers?",
+    "expected": "top-k"
+  },
+  {
+    "question": "What data structure efficiently stores strings sharing common prefixes?",
+    "expected": "trie"
+  },
+  {
+    "question": "What order do preorder, inorder and postorder visit binary-tree nodes?",
+    "expected": "tree-traversal"
+  },
+  {
+    "question": "How do I calculate the longest path from a root to a leaf?",
+    "expected": "tree-height"
+  },
+  {
+    "question": "Which graph representation is preferable for a sparse graph?",
+    "expected": "graph-representation"
+  },
+  {
+    "question": "Which shortest path algorithm works for nonnegative weighted graphs?",
+    "expected": "dijkstra"
+  },
+  {
+    "question": "How do I find a valid execution order for dependencies in a DAG?",
+    "expected": "topological-sort"
+  },
+  {
+    "question": "How does union-find merge components and answer connectivity queries?",
+    "expected": "union-find"
+  },
+  {
+    "question": "When is a locally optimal choice enough to solve an optimization problem?",
+    "expected": "greedy"
+  },
+  {
+    "question": "How does backtracking explore decisions and undo them?",
+    "expected": "backtracking"
+  },
+  {
+    "question": "What do AND, OR, XOR and shifts do on binary integers?",
+    "expected": "bitwise"
+  },
+  {
+    "question": "How do I calculate the greatest common divisor efficiently?",
+    "expected": "gcd-lcm"
+  },
+  {
+    "question": "Why do we only need to test divisors up to the square root to check primality?",
+    "expected": "prime-check"
+  },
+  {
+    "question": "How can I compute the nth Fibonacci number efficiently with two variables?",
+    "expected": "fibonacci"
+  },
+  {
+    "question": "What does range(2, 10, 2) produce in Python?",
+    "expected": "python-range"
+  },
+  {
+    "question": "How do I build a list of squares of even numbers using comprehension?",
+    "expected": "python-comprehension"
+  },
+  {
+    "question": "What are Python positional, keyword and default arguments?",
+    "expected": "python-functions"
+  },
+  {
+    "question": "How do *args and **kwargs let a Python function accept flexible arguments?",
+    "expected": "python-args"
+  },
+  {
+    "question": "How can I sort pairs by their second value using a lambda?",
+    "expected": "python-lambda"
+  },
+  {
+    "question": "How do map and filter differ in Python 3?",
+    "expected": "python-map-filter"
+  },
+  {
+    "question": "How can I loop over both index and element in a Python list?",
+    "expected": "python-enumerate"
+  },
+  {
+    "question": "Why does modifying a nested list sometimes affect a shallow copy?",
+    "expected": "python-copy"
+  },
+  {
+    "question": "When should I use is instead of == in Python?",
+    "expected": "python-is-equals"
+  },
+  {
+    "question": "Which built-in Python types are mutable and why does it matter?",
+    "expected": "python-mutability"
+  },
+  {
+    "question": "What is the benefit of using yield in a Python function?",
+    "expected": "python-generators"
+  },
+  {
+    "question": "How does a Python decorator modify the behavior of a function?",
+    "expected": "python-decorators"
+  },
+  {
+    "question": "Why is with open(...) preferred for Python file handling?",
+    "expected": "python-files"
+  },
+  {
+    "question": "What distinguishes a Python module from a package?",
+    "expected": "python-modules"
+  },
+  {
+    "question": "What does self mean in a Python instance method?",
+    "expected": "python-class"
+  },
+  {
+    "question": "How do List, Set and Map differ in Java?",
+    "expected": "java-collections"
+  },
+  {
+    "question": "What is the difference between overloaded and overridden Java methods?",
+    "expected": "java-overload-override"
+  },
+  {
+    "question": "How do abstract classes and interfaces support abstraction in Java?",
+    "expected": "java-interface-abstract"
+  },
+  {
+    "question": "Why is StringBuilder useful for repeated string concatenation in Java?",
+    "expected": "java-string"
+  },
+  {
+    "question": "How are checked and unchecked exceptions different in Java?",
+    "expected": "java-exceptions"
+  },
+  {
+    "question": "What do static and final mean for Java members?",
+    "expected": "java-static-final"
+  },
+  {
+    "question": "What are the visibility levels for Java class members?",
+    "expected": "java-access"
+  },
+  {
+    "question": "How does garbage collection reclaim Java object memory?",
+    "expected": "java-gc"
+  },
+  {
+    "question": "What is the difference between std::vector and a fixed-size array in C++?",
+    "expected": "cpp-vector"
+  },
+  {
+    "question": "How do std::map and std::unordered_map differ in C++?",
+    "expected": "cpp-stl"
+  },
+  {
+    "question": "How do RAII and smart pointers reduce C++ memory leaks?",
+    "expected": "cpp-memory"
+  },
+  {
+    "question": "What is a correlated subquery and how is it different from an independent subquery?",
+    "expected": "sql-subquery"
+  },
+  {
+    "question": "How do I return only unique department values in SQL?",
+    "expected": "sql-distinct"
+  },
+  {
+    "question": "Why should I use IS NULL instead of = NULL in SQL?",
+    "expected": "sql-null"
+  },
+  {
+    "question": "When should I use UNION ALL instead of UNION?",
+    "expected": "sql-union"
+  },
+  {
+    "question": "What is the difference between RANK and DENSE_RANK in a window query?",
+    "expected": "sql-window"
+  },
+  {
+    "question": "What is the purpose of a WITH common table expression in SQL?",
+    "expected": "sql-cte"
+  },
+  {
+    "question": "How do primary and foreign keys maintain relational database integrity?",
+    "expected": "sql-keys"
+  },
+  {
+    "question": "What are common constraints on table columns in SQL?",
+    "expected": "sql-constraints"
+  },
+  {
+    "question": "How do data definition and data manipulation commands differ?",
+    "expected": "sql-ddl-dml"
+  },
+  {
+    "question": "How do DELETE, TRUNCATE and DROP differ?",
+    "expected": "sql-delete-truncate"
+  },
+  {
+    "question": "How can I join an Employee table to itself to find each employee's manager?",
+    "expected": "sql-self-cross"
+  },
+  {
+    "question": "Why should paginated SQL results use a stable ORDER BY?",
+    "expected": "sql-pagination"
+  },
+  {
+    "question": "How should I choose between relational and document-oriented databases?",
+    "expected": "db-nosql"
+  },
+  {
+    "question": "What is a dirty read and how does isolation prevent it?",
+    "expected": "db-isolation"
+  },
+  {
+    "question": "What are the trade-offs between FCFS, SJF and Round Robin scheduling?",
+    "expected": "os-scheduling"
+  },
+  {
+    "question": "How do mutexes and counting semaphores differ?",
+    "expected": "os-sync"
+  },
+  {
+    "question": "Why can two threads incrementing a shared counter produce the wrong result?",
+    "expected": "os-race"
+  },
+  {
+    "question": "What state does an OS save during a context switch?",
+    "expected": "os-context-switch"
+  },
+  {
+    "question": "How do file systems organize persistent data and metadata?",
+    "expected": "os-file-system"
+  },
+  {
+    "question": "What are the seven layers of the OSI model?",
+    "expected": "network-osi"
+  },
+  {
+    "question": "How do IPv4 and IPv6 addresses differ?",
+    "expected": "network-ip"
+  },
+  {
+    "question": "How many usable host addresses are typically in an IPv4 /24 subnet?",
+    "expected": "network-subnet"
+  },
+  {
+    "question": "What distinguishes a traditional Ethernet switch from an IP router?",
+    "expected": "network-router-switch"
+  },
+  {
+    "question": "How does TCP establish a connection using a three-way handshake?",
+    "expected": "network-handshake"
+  },
+  {
+    "question": "What is a socket and how do port numbers relate to network connections?",
+    "expected": "network-port"
+  },
+  {
+    "question": "What is a closure and how can it preserve state in JavaScript?",
+    "expected": "js-closure"
+  },
+  {
+    "question": "How do async and await make Promise-based JavaScript easier to read?",
+    "expected": "js-promises"
+  },
+  {
+    "question": "Why do Promise callbacks usually run before a zero-delay setTimeout callback?",
+    "expected": "js-event-loop"
+  },
+  {
+    "question": "Why is === often preferred over == in JavaScript?",
+    "expected": "js-equality"
+  },
+  {
+    "question": "What do JavaScript map, filter and reduce return?",
+    "expected": "js-array-methods"
+  },
+  {
+    "question": "How do props and state differ in a React component?",
+    "expected": "react-props-state"
+  },
+  {
+    "question": "Why should React list items have stable unique keys?",
+    "expected": "react-rendering"
+  },
+  {
+    "question": "What is a controlled input in React?",
+    "expected": "react-controlled"
+  },
+  {
+    "question": "Why should a website use semantic HTML elements instead of only divs?",
+    "expected": "html-semantic"
+  },
+  {
+    "question": "When should I choose CSS Grid instead of Flexbox?",
+    "expected": "css-layout"
+  },
+  {
+    "question": "Why can a browser block a request to another origin even when a server is online?",
+    "expected": "cors"
+  },
+  {
+    "question": "What are the three parts of a JWT and how should a server validate it?",
+    "expected": "jwt"
+  },
+  {
+    "question": "Why is authentication alone insufficient to protect an API?",
+    "expected": "auth-authz"
+  },
+  {
+    "question": "How do cookies differ from localStorage and sessionStorage?",
+    "expected": "cookies-storage"
+  },
+  {
+    "question": "How can a developer protect a query that contains user-provided input?",
+    "expected": "sql-injection"
+  },
+  {
+    "question": "How do cross-site scripting and cross-site request forgery differ?",
+    "expected": "xss-csrf"
+  },
+  {
+    "question": "What are IaaS, PaaS and SaaS in cloud computing?",
+    "expected": "cloud-basics"
+  },
+  {
+    "question": "How is a container different from a virtual machine?",
+    "expected": "docker"
+  },
+  {
+    "question": "How do CI and CD help software teams release changes reliably?",
+    "expected": "ci-cd"
+  },
+  {
+    "question": "How does rebasing differ from merging Git branches?",
+    "expected": "git-merge-rebase"
+  },
+  {
+    "question": "How do unit, integration and end-to-end tests differ?",
+    "expected": "testing"
+  },
+  {
+    "question": "What is the difference between HTTP 401 and 403?",
+    "expected": "http-status"
+  },
+  {
+    "question": "How does a load balancer support horizontal scaling?",
+    "expected": "load-balancing"
+  },
+  {
+    "question": "What is a cache hit, miss and TTL?",
+    "expected": "caching"
+  },
+  {
+    "question": "How do supervised and unsupervised machine learning differ?",
+    "expected": "ml-supervised"
+  },
+  {
+    "question": "Why can a model perform well on training data but poorly on unseen examples?",
+    "expected": "ml-overfit"
+  },
+  {
+    "question": "How are precision and recall calculated from a confusion matrix?",
+    "expected": "ml-metrics"
+  },
+  {
+    "question": "When should a placement assistant use retrieval-augmented generation rather than fine-tuning?",
+    "expected": "ml-rag-finetune"
+  },
+  {
+    "question": "How do I calculate simple interest on a principal for a fixed annual rate?",
+    "expected": "simple-interest"
+  },
+  {
+    "question": "How is compound interest calculated when the rate is compounded annually?",
+    "expected": "compound-interest"
+  },
+  {
+    "question": "How do I divide a total in the ratio 2:3?",
+    "expected": "ratio-proportion"
+  },
+  {
+    "question": "How do I calculate a combined average from two groups with different sizes?",
+    "expected": "averages"
+  },
+  {
+    "question": "How do I mix 20% and 50% solutions to obtain 30% concentration?",
+    "expected": "mixtures"
+  },
+  {
+    "question": "When should I use a permutation instead of a combination?",
+    "expected": "permutation-combination"
+  },
+  {
+    "question": "How can I approach missing-number series questions?",
+    "expected": "number-series"
+  },
+  {
+    "question": "How should I set up age-related aptitude word problems?",
+    "expected": "ages"
+  },
+  {
+    "question": "What is the difference between HCF and LCM in aptitude?",
+    "expected": "hcf-lcm-aptitude"
+  },
+  {
+    "question": "How can I improve speed and accuracy in data interpretation questions?",
+    "expected": "data-interpretation"
+  },
+  {
+    "question": "How do I test conclusions from all, some and no statements?",
+    "expected": "logical-syllogism"
+  },
+  {
+    "question": "How do I convert a positive decimal integer into binary manually?",
+    "expected": "coding-decimal-binary"
+  },
+  {
+    "question": "How should I answer whether I am willing to relocate for a job?",
+    "expected": "hr-relocation"
+  },
+  {
+    "question": "How should I structure a two-minute project explanation?",
+    "expected": "hr-project"
+  },
+  {
+    "question": "How do I answer a behavioral question about a mistake?",
+    "expected": "hr-failure"
+  },
+  {
+    "question": "How can I explain resolving a disagreement with a teammate?",
+    "expected": "hr-teamwork"
+  },
+  {
+    "question": "How should a fresher respond to a salary expectation question?",
+    "expected": "hr-salary"
+  },
+  {
+    "question": "What meaningful questions can I ask at the end of a fresher interview?",
+    "expected": "interview-questions-to-ask"
+  },
+  {
+    "question": "How can I write strong project bullets without fake metrics?",
+    "expected": "resume-project-bullets"
+  },
+  {
+    "question": "What should a fresher revise when preparing for Infosys placement rounds?",
+    "expected": "infosys-prep"
+  },
+  {
+    "question": "How should I prepare for a Capgemini fresher placement assessment?",
+    "expected": "capgemini-prep"
+  },
+  {
+    "question": "What topics should an IBM ASE candidate practice before a placement assessment?",
+    "expected": "ibm-prep"
+  },
+  {
+    "question": "How should I prepare for an Accenture entry-level application development role?",
+    "expected": "accenture-prep"
+  }
+]
