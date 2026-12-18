@@ -1,0 +1,238 @@
+[
+  {
+    "question": "Why does binary search require sorted input?",
+    "expected": "binary-search"
+  },
+  {
+    "question": "How many elements can linear search inspect in the worst case?",
+    "expected": "linear-search"
+  },
+  {
+    "question": "What is the average lookup time of a hash map?",
+    "expected": "hash-map"
+  },
+  {
+    "question": "How do I solve two sum without nested loops?",
+    "expected": "two-sum"
+  },
+  {
+    "question": "When should I use the two-pointer pattern?",
+    "expected": "two-pointers"
+  },
+  {
+    "question": "How does the sliding-window pattern avoid repeated work?",
+    "expected": "sliding-window"
+  },
+  {
+    "question": "How can prefix sums answer range queries in constant time?",
+    "expected": "prefix-sum"
+  },
+  {
+    "question": "How does LIFO work in a stack?",
+    "expected": "stack"
+  },
+  {
+    "question": "Why does a queue remove the oldest item first?",
+    "expected": "queue"
+  },
+  {
+    "question": "How do I reverse a singly linked list?",
+    "expected": "linked-list"
+  },
+  {
+    "question": "Why does inorder traversal of a BST produce sorted values?",
+    "expected": "bst"
+  },
+  {
+    "question": "Why is breadth-first search appropriate for shortest paths in unweighted graphs?",
+    "expected": "bfs"
+  },
+  {
+    "question": "How does depth-first search explore a graph?",
+    "expected": "dfs"
+  },
+  {
+    "question": "What are the time complexities of merge sort and quicksort?",
+    "expected": "sorting"
+  },
+  {
+    "question": "Why does a recursive function need a base condition?",
+    "expected": "recursion"
+  },
+  {
+    "question": "What makes a problem suitable for dynamic programming?",
+    "expected": "dynamic-programming"
+  },
+  {
+    "question": "How do I estimate Big-O complexity of nested loops?",
+    "expected": "big-o"
+  },
+  {
+    "question": "What is the difference between a list and a tuple in Python?",
+    "expected": "python-list-tuple"
+  },
+  {
+    "question": "How do I safely read a missing key from a Python dictionary?",
+    "expected": "python-dict"
+  },
+  {
+    "question": "How does a Python set differ from a list for membership checks?",
+    "expected": "python-set"
+  },
+  {
+    "question": "How do I reverse a Python string using slicing?",
+    "expected": "python-string"
+  },
+  {
+    "question": "When will a Python finally block run?",
+    "expected": "python-exceptions"
+  },
+  {
+    "question": "What are the four main principles of object-oriented programming?",
+    "expected": "oop"
+  },
+  {
+    "question": "What role does the JVM play in running Java code?",
+    "expected": "java"
+  },
+  {
+    "question": "Can a C++ pointer be reassigned unlike a reference?",
+    "expected": "cpp"
+  },
+  {
+    "question": "How do let and const differ from var in JavaScript?",
+    "expected": "javascript"
+  },
+  {
+    "question": "When should I use useEffect rather than useState?",
+    "expected": "react"
+  },
+  {
+    "question": "How do I filter SQL employees whose salary is above 50000?",
+    "expected": "sql-select"
+  },
+  {
+    "question": "What is the difference between an INNER JOIN and a LEFT JOIN?",
+    "expected": "sql-joins"
+  },
+  {
+    "question": "When should I use HAVING instead of WHERE in SQL?",
+    "expected": "sql-group"
+  },
+  {
+    "question": "How can I get the second distinct highest salary in SQL?",
+    "expected": "sql-second-salary"
+  },
+  {
+    "question": "How can I rank salaries high to low and names alphabetically in SQL?",
+    "expected": "sql-order"
+  },
+  {
+    "question": "What is the goal of third normal form in DBMS?",
+    "expected": "db-normalization"
+  },
+  {
+    "question": "What do the four ACID guarantees mean for a database transaction?",
+    "expected": "db-acid"
+  },
+  {
+    "question": "How can indexes improve query performance?",
+    "expected": "db-index"
+  },
+  {
+    "question": "How do threads differ from processes in memory sharing?",
+    "expected": "os-process"
+  },
+  {
+    "question": "What four conditions are required for a deadlock?",
+    "expected": "os-deadlock"
+  },
+  {
+    "question": "What happens when a process causes a page fault?",
+    "expected": "os-memory"
+  },
+  {
+    "question": "Why might an application choose UDP instead of TCP?",
+    "expected": "network-tcp"
+  },
+  {
+    "question": "How does HTTPS protect HTTP traffic?",
+    "expected": "network-http"
+  },
+  {
+    "question": "How does DNS translate a domain name into an IP address?",
+    "expected": "network-dns"
+  },
+  {
+    "question": "What is the difference between git commit and git push?",
+    "expected": "git"
+  },
+  {
+    "question": "What does it mean for a REST API to be stateless?",
+    "expected": "rest-api"
+  },
+  {
+    "question": "How do I calculate percentage increase from an original value?",
+    "expected": "percentage"
+  },
+  {
+    "question": "How do I find profit percentage given cost and selling prices?",
+    "expected": "profit-loss"
+  },
+  {
+    "question": "How do I combine the work rates of two people?",
+    "expected": "time-work"
+  },
+  {
+    "question": "How do I convert km/h into m/s?",
+    "expected": "speed-distance"
+  },
+  {
+    "question": "How do I calculate the probability of rolling an even number on a fair die?",
+    "expected": "probability"
+  },
+  {
+    "question": "What should a fresher include in a short self-introduction?",
+    "expected": "hr-intro"
+  },
+  {
+    "question": "How should I describe a weakness in an HR interview?",
+    "expected": "hr-strengths"
+  },
+  {
+    "question": "How do I organize a STAR response for a teamwork question?",
+    "expected": "hr-star"
+  },
+  {
+    "question": "How can I answer why we should hire you without sounding generic?",
+    "expected": "hr-why-hire"
+  },
+  {
+    "question": "How can a fresher make a resume easier for an ATS to parse?",
+    "expected": "resume"
+  },
+  {
+    "question": "How should I organize a month of DSA placement practice?",
+    "expected": "dsa-plan"
+  },
+  {
+    "question": "What topics should I practise for a TCS NQT preparation plan?",
+    "expected": "tcs-prep"
+  },
+  {
+    "question": "How should I prepare for a Cognizant GenC Python and SQL practice test?",
+    "expected": "cognizant-prep"
+  },
+  {
+    "question": "How can I improve speaking fluency for a placement communication round?",
+    "expected": "communication"
+  },
+  {
+    "question": "How should a fresher prepare before a mock interview?",
+    "expected": "interview-tips"
+  },
+  {
+    "question": "Who built this local PrepTrack model?",
+    "expected": "preptrack-identity"
+  }
+]

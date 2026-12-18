@@ -1,0 +1,694 @@
+[
+  {
+    "id": "binary-search",
+    "title": "Binary search",
+    "questions": [
+      "Explain binary search with an example",
+      "How does binary search work",
+      "Binary search algorithm time complexity",
+      "Find an element in sorted array using binary search",
+      "Binary search on ordered list sorted requirement",
+      "Why binary search cannot be used on an unsorted sequence"
+    ],
+    "answer": "Binary search finds a target in a sorted collection. Compare it with the middle element, then discard the half that cannot contain it. Repeat until found or the interval is empty. Example: in [2, 5, 8, 12, 16], searching for 12 checks 8 then 12. Time O(log n), iterative auxiliary space O(1). Use `mid = low + (high - low) // 2` to avoid overflow in fixed-width integer languages."
+  },
+  {
+    "id": "linear-search",
+    "title": "Linear search",
+    "questions": [
+      "What is linear search",
+      "Explain sequential search algorithm",
+      "Find target in unsorted array with linear search",
+      "Linear search complexity"
+    ],
+    "answer": "Linear search checks each element until it finds the target or reaches the end. It works with unsorted data. Worst-case O(n) time and O(1) auxiliary space."
+  },
+  {
+    "id": "hash-map",
+    "title": "Hash maps",
+    "questions": [
+      "Explain hash map in DSA",
+      "How does hashing store key value pairs",
+      "Hash table collision and lookup complexity",
+      "Use a dictionary to count array frequency"
+    ],
+    "answer": "A hash map stores key-value pairs using a hash function. Collisions need a strategy such as chaining or open addressing. Average lookup, insertion, and deletion can be O(1); worst-case behavior depends on the implementation. For array frequency in Python, use `counts[x] = counts.get(x, 0) + 1`. Then inspect the frequency or use it to detect duplicates."
+  },
+  {
+    "id": "two-sum",
+    "title": "Two sum",
+    "questions": [
+      "Solve two sum using hash map",
+      "Find two array numbers that add to target",
+      "Two sum problem optimal solution",
+      "Return indices with sum equal to target"
+    ],
+    "answer": "Scan the array while storing value-to-index mappings. For each value x at index i, check if target - x is already stored. If so, return its index and i. Otherwise store x. This handles duplicates because the lookup happens before insertion. Average O(n) time and O(n) space."
+  },
+  {
+    "id": "two-pointers",
+    "title": "Two pointers",
+    "questions": [
+      "Explain two pointer technique",
+      "Two pointers sorted array problems",
+      "Opposite pointers approach in DSA",
+      "Use left and right pointers"
+    ],
+    "answer": "Two pointers track positions, often from opposite ends of a sorted array or moving at different speeds. For finding a pair with a given sum in a sorted array, increase left when the sum is too small and decrease right when too large. O(n) time and O(1) auxiliary space."
+  },
+  {
+    "id": "sliding-window",
+    "title": "Sliding window",
+    "questions": [
+      "What is sliding window technique",
+      "Find maximum sum subarray of size k",
+      "Fixed and variable sliding window",
+      "Sliding window contiguous substring approach",
+      "Maintain a contiguous range without recomputation",
+      "Move window boundaries to avoid repeated sums"
+    ],
+    "answer": "A sliding window maintains a contiguous range. Update its state as the right boundary expands and the left boundary moves. For a fixed-size maximum-sum window, add the entering value and subtract the leaving value. O(n) time; the needed space depends on the maintained state."
+  },
+  {
+    "id": "prefix-sum",
+    "title": "Prefix sums",
+    "questions": [
+      "Explain prefix sum",
+      "Range sum queries with prefix array",
+      "Compute subarray sums using prefix sums",
+      "Prefix sum formula for array"
+    ],
+    "answer": "Build a prefix array P of length n+1 where P[0]=0 and P[i+1]=P[i]+a[i]. The sum of inclusive indices l through r is P[r+1]-P[l]. Preprocessing O(n), each query O(1), additional space O(n)."
+  },
+  {
+    "id": "stack",
+    "title": "Stacks",
+    "questions": [
+      "What is a stack data structure",
+      "Explain LIFO stack push pop",
+      "Stack applications in programming",
+      "Use stack to check balanced parentheses"
+    ],
+    "answer": "A stack is last-in, first-out (LIFO). Push inserts at the top, pop removes the top, and peek reads it. Typical operations take O(1). Use a stack for undo history, expression parsing, and bracket matching. Check that each closing bracket matches the latest opening bracket and that the stack is empty at the end."
+  },
+  {
+    "id": "queue",
+    "title": "Queues",
+    "questions": [
+      "What is queue data structure",
+      "Define FIFO queue",
+      "Queue enqueue dequeue operations",
+      "Difference between stack and queue FIFO",
+      "Queue order oldest element removed first",
+      "Queue FIFO oldest versus newest item"
+    ],
+    "answer": "A queue is first-in, first-out (FIFO). Enqueue inserts at the back and dequeue removes from the front. With a deque or circular array these operations are typically O(1). Queues are useful in scheduling and breadth-first traversal."
+  },
+  {
+    "id": "linked-list",
+    "title": "Linked lists",
+    "questions": [
+      "Explain linked list with nodes",
+      "What is singly linked list",
+      "Linked list vs array",
+      "Reverse linked list iteratively",
+      "Reverse a singly linked list by changing next pointers",
+      "Singly linked list node reversal algorithm"
+    ],
+    "answer": "A singly linked list stores a value and a next reference in each node. To reverse it, maintain prev=null, curr=head; save curr.next, point curr.next to prev, advance prev and curr, and repeat. Return prev. Reversal takes O(n) time and O(1) auxiliary space."
+  },
+  {
+    "id": "bst",
+    "title": "Binary search trees",
+    "questions": [
+      "What is binary search tree BST",
+      "BST insertion search rule",
+      "Binary search tree left right children",
+      "Explain BST inorder traversal"
+    ],
+    "answer": "In a binary search tree, keys in the left subtree precede the node's key and keys in the right subtree follow it (with a consistent duplicate policy). Inorder traversal visits left, node, right, giving sorted order. Search, insert, and delete cost O(h), where h is height: O(log n) for a balanced tree but O(n) in the worst case."
+  },
+  {
+    "id": "bfs",
+    "title": "Breadth-first search",
+    "questions": [
+      "Explain BFS graph traversal",
+      "Breadth first search using queue",
+      "BFS shortest path unweighted graph",
+      "Level order traversal BFS",
+      "BFS explores shortest unweighted distances",
+      "Breadth first traversal level by level"
+    ],
+    "answer": "BFS explores vertices by increasing edge distance from a source. Put the source in a queue and mark it visited. Repeatedly dequeue, then enqueue unvisited neighbors and mark them. Each vertex and edge is examined at most a constant number of times: O(V+E) time for adjacency lists and O(V) auxiliary space."
+  },
+  {
+    "id": "dfs",
+    "title": "Depth-first search",
+    "questions": [
+      "Explain DFS graph traversal",
+      "Depth first search recursion stack",
+      "DFS connected components",
+      "Depth first traversal in graph"
+    ],
+    "answer": "DFS follows one branch as deeply as possible before backtracking. Implement using recursion or an explicit stack; mark visited vertices to avoid revisiting cycles. For adjacency lists, time is O(V+E) and auxiliary space O(V). Uses include reachability and cycle detection with appropriate state."
+  },
+  {
+    "id": "sorting",
+    "title": "Sorting algorithms",
+    "questions": [
+      "Compare merge sort and quicksort",
+      "Explain sorting algorithms complexity",
+      "Which sorting method is stable",
+      "Merge sort versus quick sort"
+    ],
+    "answer": "Merge sort splits, sorts the halves and merges them; time O(n log n) in all cases and ordinary array implementations use O(n) extra space. Quicksort partitions around a pivot; average O(n log n), worst O(n²), and typically uses less extra space. Merge sort can be stable; ordinary in-place quicksort is not stable."
+  },
+  {
+    "id": "recursion",
+    "title": "Recursion",
+    "questions": [
+      "Explain recursion base case",
+      "Recursive function stack frames",
+      "What is recursion with factorial",
+      "Recursion versus iteration"
+    ],
+    "answer": "Recursion solves a problem by calling the same function on a smaller instance. A base case terminates the calls. For factorial, f(0)=1 and f(n)=n*f(n-1) for nonnegative integers. This uses O(n) time and O(n) call-stack space. Check termination and possible stack depth."
+  },
+  {
+    "id": "dynamic-programming",
+    "title": "Dynamic programming",
+    "questions": [
+      "Explain dynamic programming DP",
+      "Memoization versus tabulation",
+      "Overlapping subproblems optimal substructure",
+      "DP approach to Fibonacci"
+    ],
+    "answer": "Dynamic programming reuses solutions to overlapping subproblems when the larger problem can be built from those results. Define a state, recurrence, base cases, evaluation order, and final answer. Memoization is top-down caching; tabulation is bottom-up. Fibonacci can use two variables, O(n) time and O(1) space."
+  },
+  {
+    "id": "big-o",
+    "title": "Complexity analysis",
+    "questions": [
+      "Explain time and space complexity",
+      "Big O notation basics",
+      "How to calculate algorithm complexity",
+      "What does O n squared mean"
+    ],
+    "answer": "Big-O describes an asymptotic upper bound. One loop over n items is O(n); two independent full nested loops are O(n²); repeatedly halving n is O(log n). Sequential parts add and dominant growth usually matters. Analyze auxiliary memory separately and state the assumptions."
+  },
+  {
+    "id": "python-list-tuple",
+    "title": "Python lists and tuples",
+    "questions": [
+      "Python list vs tuple difference",
+      "Are Python tuples immutable",
+      "List and tuple syntax in Python",
+      "When should I use a tuple instead of a list",
+      "Mutable lists versus immutable tuples",
+      "Python tuples compared to mutable arrays"
+    ],
+    "answer": "Lists are mutable sequences: `[1, 2]`. Tuples are immutable sequences: `(1, 2)` (a one-item tuple uses `(1,)`). Both support indexing and iteration. A tuple is hashable only when all its elements are hashable; lists are unhashable. Choose based on whether the collection should change."
+  },
+  {
+    "id": "python-dict",
+    "title": "Python dictionaries",
+    "questions": [
+      "Explain Python dict",
+      "Python dictionary get keys values",
+      "How to use dict comprehension Python",
+      "Dictionary methods Python"
+    ],
+    "answer": "A Python dictionary maps hashable keys to values. Create with `{\"x\": 1}`, update with `d[\"x\"] = 2`, and safely access with `d.get(\"x\", default)`. Iterate pairs using `d.items()`. Keys are unique and insertion order is preserved in modern Python."
+  },
+  {
+    "id": "python-set",
+    "title": "Python sets",
+    "questions": [
+      "Explain Python set and duplicates",
+      "Set operations union intersection Python",
+      "Remove duplicates with Python set",
+      "Python set membership complexity"
+    ],
+    "answer": "A set is a collection of distinct hashable elements, with no guaranteed positional indexing. Create an empty set with `set()`; union uses `a | b`, intersection uses `a & b`. Membership is expected O(1) in typical cases. Converting a list to a set loses ordering guarantees."
+  },
+  {
+    "id": "python-string",
+    "title": "Python strings",
+    "questions": [
+      "Python string slicing and indexing",
+      "Reverse string in Python",
+      "Are Python strings immutable",
+      "Explain strings and slice notation Python"
+    ],
+    "answer": "Python strings are immutable Unicode sequences. Indexing gets one character and slicing uses `s[start:stop:step]` with stop excluded. Reverse using `s[::-1]`. Operations that create a new string may take time and memory proportional to its size."
+  },
+  {
+    "id": "python-exceptions",
+    "title": "Python exceptions",
+    "questions": [
+      "Explain try except finally in Python",
+      "Python error handling exceptions",
+      "What is raise in Python",
+      "Catch ValueError Python",
+      "Python finally cleanup after exception",
+      "Exception handling using try finally and except"
+    ],
+    "answer": "Use try around code that may fail, except to handle specific exceptions, else for the no-exception path, and finally for cleanup when control leaves the try statement. `raise` signals an exception. Avoid broad catches that hide unexpected bugs."
+  },
+  {
+    "id": "oop",
+    "title": "Object-oriented programming",
+    "questions": [
+      "Explain four pillars of OOP",
+      "Object oriented programming concepts",
+      "Encapsulation abstraction inheritance polymorphism",
+      "What are OOP principles"
+    ],
+    "answer": "The four commonly taught pillars are encapsulation (combine data and behavior with controlled access), abstraction (expose relevant behavior and hide details), inheritance (derive behavior from an existing type), and polymorphism (use a common interface with different implementations). Composition is often an alternative to inheritance."
+  },
+  {
+    "id": "java",
+    "title": "Java foundations",
+    "questions": [
+      "Java JVM JDK JRE difference",
+      "How Java bytecode runs",
+      "Why Java is platform independent",
+      "Explain JDK and JVM",
+      "JVM executes Java bytecode",
+      "Role of Java virtual machine versus compiler"
+    ],
+    "answer": "The JDK provides tools such as javac plus runtime components. The compiler converts Java source to bytecode; the JVM executes bytecode on its host platform. A JRE traditionally describes the runtime needed to execute applications. Native dependencies and platform-specific assumptions can limit portability."
+  },
+  {
+    "id": "cpp",
+    "title": "C++ fundamentals",
+    "questions": [
+      "Difference between pointers and references C++",
+      "Explain C++ pointer reference",
+      "C++ reference alias and pointer address",
+      "Null pointer vs reference in C++"
+    ],
+    "answer": "A pointer stores an address, may be null, and can be reassigned; dereference only when it points to a valid object. A reference is initialized to an existing object and normally acts as its alias, not a reseatable variable. Both need valid object lifetimes."
+  },
+  {
+    "id": "javascript",
+    "title": "JavaScript fundamentals",
+    "questions": [
+      "JavaScript var let const difference",
+      "Explain JS scope let const var",
+      "What is block scope in JavaScript",
+      "JavaScript variable declarations"
+    ],
+    "answer": "`let` and `const` are block-scoped; `var` is function-scoped. A const binding cannot be reassigned, but its object can still be mutated. Let permits reassignment. Prefer const when the binding stays fixed, and let when it changes."
+  },
+  {
+    "id": "react",
+    "title": "React hooks",
+    "questions": [
+      "Explain React useState and useEffect",
+      "What are React hooks",
+      "React useEffect dependency array",
+      "How state updates work in React"
+    ],
+    "answer": "useState stores component state and triggers a render when changed. useEffect synchronizes the component with external systems after rendering; dependencies control when it reruns, and a cleanup function can undo subscriptions. Do not use effects for values that can be derived during render."
+  },
+  {
+    "id": "sql-select",
+    "title": "SQL filtering",
+    "questions": [
+      "SQL SELECT WHERE condition example",
+      "SQL query filter employees by salary",
+      "How to select rows using WHERE",
+      "SQL LIKE BETWEEN IN operators"
+    ],
+    "answer": "Use SELECT to choose columns and WHERE to restrict rows. Example: `SELECT name, salary FROM Employee WHERE salary > 50000;`. Add AND/OR conditions, IN for membership, BETWEEN for an inclusive range, and LIKE for patterns. Use single quotes for string literals."
+  },
+  {
+    "id": "sql-joins",
+    "title": "SQL joins",
+    "questions": [
+      "Explain SQL inner join left join",
+      "SQL join employee department tables",
+      "Types of joins in SQL",
+      "Difference between inner and outer join"
+    ],
+    "answer": "INNER JOIN returns matching rows from both tables. LEFT JOIN keeps all rows of the left table and uses NULL for right-side columns when no match exists. Example: `SELECT e.name, d.dept_name FROM Employee e LEFT JOIN Department d ON e.dept_id = d.id;`."
+  },
+  {
+    "id": "sql-group",
+    "title": "SQL aggregation",
+    "questions": [
+      "SQL GROUP BY HAVING difference",
+      "Count employees per department SQL",
+      "SQL aggregate functions sum count avg",
+      "How to filter grouped results with HAVING"
+    ],
+    "answer": "WHERE filters rows before aggregation; GROUP BY forms groups; HAVING filters groups after aggregation. Example: `SELECT department, COUNT(*) AS total FROM Employee GROUP BY department HAVING COUNT(*) > 5;`. COUNT(*) counts rows, while COUNT(column) skips NULL values."
+  },
+  {
+    "id": "sql-second-salary",
+    "title": "SQL second-highest salary",
+    "questions": [
+      "Find second highest salary SQL query",
+      "SQL second largest distinct salary",
+      "Second maximum salary in Employee table",
+      "Get second highest employee salary using SQL"
+    ],
+    "answer": "A portable query is `SELECT MAX(salary) AS second_highest FROM Employee WHERE salary < (SELECT MAX(salary) FROM Employee);`. It ignores salaries equal to the maximum, so duplicates do not change the second distinct value. It returns NULL if no second distinct salary exists."
+  },
+  {
+    "id": "sql-order",
+    "title": "SQL ordering",
+    "questions": [
+      "SQL ORDER BY descending ascending",
+      "Sort salary descending then name ascending",
+      "How to sort rows in SQL",
+      "ORDER BY multiple columns SQL",
+      "Order rows by salary high to low and name alphabetically",
+      "SQL sorting ties with a second sort key"
+    ],
+    "answer": "ORDER BY sets the output order. Use `SELECT name, salary FROM Employee ORDER BY salary DESC, name ASC;`. The first key sorts salaries from highest to lowest; name breaks ties alphabetically according to the database's collation. Without ORDER BY, row order is not guaranteed."
+  },
+  {
+    "id": "db-normalization",
+    "title": "Database normalization",
+    "questions": [
+      "Explain database normalization 1NF 2NF 3NF",
+      "What is normalization DBMS",
+      "Database functional dependency normal forms",
+      "Why normalize tables",
+      "Third normal form removes transitive dependencies",
+      "Normalize relational data to prevent redundancy"
+    ],
+    "answer": "Normalization reduces redundancy and update anomalies using functional dependencies. 1NF removes repeating groups using atomic values for the chosen domain; 2NF removes partial dependencies of non-prime attributes on candidate keys; 3NF addresses transitive dependencies under its formal dependency criterion. Decompose while preserving lossless joins and consider performance tradeoffs."
+  },
+  {
+    "id": "db-acid",
+    "title": "Database transactions",
+    "questions": [
+      "Explain ACID properties DBMS",
+      "Atomicity consistency isolation durability",
+      "Database transaction ACID example",
+      "Why transactions need ACID",
+      "Transaction rollback and commit guarantees",
+      "ACID transactional isolation and durability"
+    ],
+    "answer": "Atomicity: all transaction operations succeed as a unit or roll back. Consistency: a valid transaction preserves declared invariants. Isolation: concurrent operations follow the chosen isolation guarantees. Durability: committed changes survive specified failures. Think of a transfer where debit and credit should occur together."
+  },
+  {
+    "id": "db-index",
+    "title": "Database indexes",
+    "questions": [
+      "What is database index SQL",
+      "Explain B tree index",
+      "Database indexing advantages disadvantages",
+      "When should I create an index",
+      "SQL database indexes speed up filtering",
+      "How index improves a database lookup"
+    ],
+    "answer": "An index is an auxiliary data structure that helps locate rows without scanning all records; B-tree indexes often support equality and range searches. Indexes take storage and cost work during writes. Pick indexes using actual query patterns and query plans rather than indexing every column."
+  },
+  {
+    "id": "os-process",
+    "title": "Processes and threads",
+    "questions": [
+      "Difference between process and thread",
+      "Explain OS process and thread",
+      "Thread shares memory process address space",
+      "What is multitasking and multithreading"
+    ],
+    "answer": "A process is a running program with its own virtual address space and resources. Threads are execution paths within a process that share much of its memory, but each has its own stack and CPU context. Shared memory enables efficient communication and also requires synchronization."
+  },
+  {
+    "id": "os-deadlock",
+    "title": "Deadlocks",
+    "questions": [
+      "Explain deadlock four conditions",
+      "Coffman conditions OS deadlock",
+      "Deadlock prevention avoidance detection",
+      "What is resource deadlock"
+    ],
+    "answer": "The four Coffman conditions are mutual exclusion, hold and wait, no preemption, and circular wait. All are necessary in the classic model. Prevention breaks a condition; avoidance makes safe allocation decisions; detection and recovery address existing deadlocks."
+  },
+  {
+    "id": "os-memory",
+    "title": "Virtual memory",
+    "questions": [
+      "Explain paging virtual memory",
+      "What is page fault OS",
+      "Virtual memory and physical memory",
+      "Paging page table frame"
+    ],
+    "answer": "Virtual memory translates virtual addresses to physical memory using mappings such as page tables. A page fault occurs when access cannot proceed using the current mapping. The OS may load a valid page, establish a mapping, or reject invalid access. Excessive paging can cause thrashing."
+  },
+  {
+    "id": "network-tcp",
+    "title": "TCP vs UDP",
+    "questions": [
+      "Difference between TCP and UDP",
+      "Explain TCP reliable connection UDP datagram",
+      "Transport layer protocols TCP UDP",
+      "When to use TCP versus UDP"
+    ],
+    "answer": "TCP provides a reliable ordered byte stream with connection setup, retransmission and congestion control. UDP sends independent datagrams with no built-in delivery or ordering guarantee. UDP can suit applications that implement their own reliability or tolerate loss, such as some real-time media."
+  },
+  {
+    "id": "network-http",
+    "title": "HTTP and HTTPS",
+    "questions": [
+      "Explain HTTP vs HTTPS",
+      "HTTP request methods GET POST",
+      "What is HTTPS TLS",
+      "Difference between http and https",
+      "Use TLS to encrypt HTTP web traffic",
+      "HTTPS certificate and transport encryption"
+    ],
+    "answer": "HTTP defines web requests and responses. HTTPS carries HTTP over an authenticated encrypted transport (typically TLS), protecting traffic in transit when certificate validation is correct. GET is intended for retrieval; POST usually submits data for processing. Neither method alone guarantees security."
+  },
+  {
+    "id": "network-dns",
+    "title": "DNS",
+    "questions": [
+      "Explain DNS domain name system",
+      "How DNS resolves website address",
+      "DNS resolver caching",
+      "What is DNS lookup",
+      "Resolve domain names with recursive DNS",
+      "Domain names translated into IP addresses"
+    ],
+    "answer": "DNS maps domain names to records such as A/AAAA addresses. A resolver may check caches, then query the DNS hierarchy or configured recursive service. Records have TTLs controlling cache duration. The client can then connect to the returned destination."
+  },
+  {
+    "id": "git",
+    "title": "Git basics",
+    "questions": [
+      "Git commit push pull difference",
+      "Explain Git branch and merge",
+      "Git workflow clone add commit push",
+      "What is version control Git",
+      "Local git commits versus pushing to remote",
+      "Stage and commit then publish changes to remote Git"
+    ],
+    "answer": "Git tracks changes as commits in a local repository. `git add` stages changes, `git commit` records them, and `git push` transfers commits to a remote. Branches are movable references. Fetch retrieves remote changes; pull fetches and integrates them based on configuration."
+  },
+  {
+    "id": "rest-api",
+    "title": "REST APIs",
+    "questions": [
+      "Explain REST API and endpoints",
+      "What are RESTful HTTP methods",
+      "API status code GET POST PUT DELETE",
+      "REST stateless request response"
+    ],
+    "answer": "REST describes architectural constraints such as stateless requests, a uniform interface, cacheability, and layers. Each request should contain enough information for the server to process it without relying on prior client requests. HTTP APIs commonly use GET, POST, PUT/PATCH and DELETE, with meaningful status codes."
+  },
+  {
+    "id": "percentage",
+    "title": "Percentages",
+    "questions": [
+      "Explain percentage aptitude formula",
+      "Calculate percentage increase decrease",
+      "Percentage change from old to new",
+      "Aptitude percent calculation"
+    ],
+    "answer": "Percentage = part/whole × 100. Percentage change = (new-old)/old × 100 for a nonzero original value. Example: from 80 to 100 is a 25% increase, not 20%. Successive percentage changes multiply their factors."
+  },
+  {
+    "id": "profit-loss",
+    "title": "Profit and loss",
+    "questions": [
+      "Explain profit loss aptitude",
+      "Cost price selling price profit formula",
+      "Calculate profit percentage",
+      "Profit and loss percentage math"
+    ],
+    "answer": "Profit = selling price - cost price. Profit percent = profit/cost price × 100 for positive cost. Loss = cost price - selling price and loss percent = loss/cost price × 100. For cost ₹200 and selling price ₹250, profit is ₹50 or 25%."
+  },
+  {
+    "id": "time-work",
+    "title": "Time and work",
+    "questions": [
+      "Time and work aptitude formula",
+      "A and B working together days",
+      "Work rate problems aptitude",
+      "Pipes and cistern work rate"
+    ],
+    "answer": "If A finishes a task in a days, A's rate is 1/a task per day. If B takes b days, combined time at constant independent rates is 1/(1/a+1/b) = ab/(a+b). For 6 and 12 days, together they take 4 days."
+  },
+  {
+    "id": "speed-distance",
+    "title": "Speed, distance and time",
+    "questions": [
+      "Time speed distance aptitude formula",
+      "Convert km per hour to metres per second",
+      "Average speed formula",
+      "Train speed distance time questions",
+      "Speed unit conversions kilometres per hour metres per second",
+      "Convert speed using five eighteenths"
+    ],
+    "answer": "Speed = distance/time with compatible units. Multiply km/h by 5/18 to convert to m/s, or multiply m/s by 18/5 to convert back. Average speed is total distance divided by total time, not generally the mean of individual speeds."
+  },
+  {
+    "id": "probability",
+    "title": "Probability",
+    "questions": [
+      "Explain basic probability aptitude",
+      "Probability of coin toss dice",
+      "Probability favorable outcomes formula",
+      "Independent events probability",
+      "Fair dice even outcome probability",
+      "Compute chances using equally likely outcomes"
+    ],
+    "answer": "For equally likely outcomes, probability = favorable outcomes / total outcomes. A fair six-sided die has three even faces, so P(even)=3/6=1/2. Independent events satisfy P(A and B)=P(A)P(B); independence must be justified."
+  },
+  {
+    "id": "hr-intro",
+    "title": "HR self-introduction",
+    "questions": [
+      "Tell me about yourself interview",
+      "How to introduce myself as fresher",
+      "Self introduction HR interview example",
+      "Prepare elevator pitch for job interview"
+    ],
+    "answer": "Use 45–60 seconds: your name, degree, relevant skills, one project with a concrete result, and what role you seek. Example structure: “I'm a final-year CSE student. I've built a [project] using [skills], where I [contribution]. I'm interested in [role] because [reason].” Personalize with true details and practice aloud."
+  },
+  {
+    "id": "hr-strengths",
+    "title": "HR strengths and weaknesses",
+    "questions": [
+      "HR interview strengths and weaknesses",
+      "What is your greatest weakness answer",
+      "How to answer strength and weakness questions",
+      "Common HR personal strengths",
+      "Answer a weakness question in an HR round",
+      "Discuss personal weakness and how to improve it"
+    ],
+    "answer": "Choose a real, manageable development area, explain the action you are taking, and give a sign of improvement. Avoid pretending a strength is a weakness. For strengths, describe a concrete example showing the skill and outcome."
+  },
+  {
+    "id": "hr-star",
+    "title": "Behavioral interviews",
+    "questions": [
+      "Explain STAR method interview",
+      "How to answer behavioral interview questions",
+      "Situation task action result STAR",
+      "Behavioral interview story format",
+      "Structure a teamwork story using STAR framework",
+      "Describe situation task action and result in interview"
+    ],
+    "answer": "Use Situation (brief context), Task (your responsibility), Action (specific steps you took), and Result (measurable or observable outcome and learning). Keep action as the largest part. Use your own real experience rather than inventing metrics."
+  },
+  {
+    "id": "hr-why-hire",
+    "title": "HR why hire you",
+    "questions": [
+      "Why should we hire you fresher",
+      "Answer why should I hire you",
+      "HR interview why are you suitable",
+      "How to answer why hiring me"
+    ],
+    "answer": "Connect the role's needs to two or three relevant skills, give a concrete example from a project or team, and explain your learning mindset. Example structure: “I can contribute [skill] because I built [evidence]. I'm ready to learn [role requirement] and work with the team.” Keep it truthful."
+  },
+  {
+    "id": "resume",
+    "title": "ATS-friendly resumes",
+    "questions": [
+      "Resume tips for fresher ATS",
+      "How to write software developer resume",
+      "ATS friendly resume projects and skills",
+      "Improve resume keywords"
+    ],
+    "answer": "Use a simple single-column layout, standard headings, plain text contact details, and relevant skills you can demonstrate. Project bullets should state action, technology, and outcome (quantify only real results). Tailor keywords to the actual job description and check spelling; ATS scoring is not a guarantee."
+  },
+  {
+    "id": "dsa-plan",
+    "title": "DSA study roadmap",
+    "questions": [
+      "Give me a DSA study plan for 30 days",
+      "How to prepare DSA in one month",
+      "DSA placement roadmap for beginners",
+      "What DSA topics should I study daily",
+      "One month roadmap for data structures algorithms practice",
+      "Build weekly DSA coding study schedule"
+    ],
+    "answer": "A practical 30-day plan: days 1–7 arrays, strings, hashing and complexity; 8–14 two pointers, sliding windows, stacks and queues; 15–21 linked lists, trees, graphs and binary search; 22–27 recursion and DP; 28–30 timed mixed practice and revision. Review mistakes daily and adapt the schedule to your level."
+  },
+  {
+    "id": "tcs-prep",
+    "title": "TCS NQT preparation",
+    "questions": [
+      "How to prepare for TCS NQT",
+      "TCS NQT study plan",
+      "TCS Ninja coding aptitude preparation",
+      "TCS placement preparation strategy"
+    ],
+    "answer": "Practice numerical aptitude, reasoning, English, programming fundamentals, and timed coding. Start with a diagnostic mock, revise weak areas, solve easy-to-medium arrays and strings problems, and do timed mocks. This is a practice plan, not a verified current test pattern; check your official invitation for sections and rules."
+  },
+  {
+    "id": "cognizant-prep",
+    "title": "Cognizant technical preparation",
+    "questions": [
+      "How to prepare Cognizant GenC technical assessment",
+      "Cognizant Python cluster SQL preparation",
+      "Cognizant GenC placement coding topics",
+      "CTS technical assessment practice"
+    ],
+    "answer": "Practice Python control flow, strings, arrays, dictionaries, and basic DSA; revise SELECT, WHERE, JOIN, GROUP BY and subqueries. Time yourself on coding and SQL exercises, then review wrong answers. Cluster languages and actual sections can vary; use your official invitation to confirm the test format."
+  },
+  {
+    "id": "communication",
+    "title": "Communication assessment practice",
+    "questions": [
+      "How to improve English for placement communication assessment",
+      "Practice speaking English interview",
+      "English listening reading speaking assessment tips",
+      "How to prepare spoken English round",
+      "Speaking practice exercises for English fluency",
+      "Improve oral communication round by recording answers"
+    ],
+    "answer": "Read a short passage aloud, record a 60-second spontaneous response, and listen for pace, pronunciation and filler words. Practice summarizing audio and answering simple workplace questions. Use clear complete sentences; prioritize intelligibility over accent imitation. Review your official assessment instructions."
+  },
+  {
+    "id": "interview-tips",
+    "title": "Interview preparation",
+    "questions": [
+      "Tips for HR interview rounds",
+      "Technical interview preparation tips",
+      "How to prepare for fresher job interview",
+      "Improve mock interview performance"
+    ],
+    "answer": "Prepare a concise introduction, review your own projects and fundamentals, and practice describing your approach aloud. For coding, clarify requirements, propose a solution, analyze complexity and test edge cases. For HR, prepare truthful examples using STAR. Record feedback and revise weak topics."
+  },
+  {
+    "id": "preptrack-identity",
+    "title": "PrepTrack AI model",
+    "questions": [
+      "What is PrepTrack AI",
+      "Which AI model is this",
+      "Are you a generative language model",
+      "Introduce the PrepTrack AI Core model",
+      "What is this local PrepTrack assistant"
+    ],
+    "answer": "I'm PrepTrack AI Core v0.1, a local placement question retrieval model integrated into PrepTrack OS. I classify familiar educational questions and return curated explanations. I am not a generative LLM, do not learn from your chat, and do not send your questions to a cloud AI service. Use Cloud AI for custom follow-ups."
+  }
+]
