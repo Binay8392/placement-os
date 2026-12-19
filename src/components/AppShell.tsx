@@ -1,7 +1,7 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Bell, CheckCircle2, LogOut, Moon, Settings, Sun, UserRound } from 'lucide-react';
-import { BottomNav, DesktopSidebar } from '@/components/Navigation';
+import { BottomNav, DesktopSidebar, DesktopSidebarToggle, SupportPrepTrackLink } from '@/components/Navigation';
 import { ALL_NAV_ITEMS, isNavItemActive } from '@/config/navigation';
 import { CommandPalette } from '@/components/CommandPalette';
 import { FloatingChat } from '@/components/FloatingChat';
@@ -20,7 +20,17 @@ import {
 import { useFirebaseAuth } from '@/hooks/useFirebaseAuth';
 import { useStore } from '@/lib/store';
 
-function AppTopbar() {
+const SIDEBAR_STORAGE_KEY = 'preptrack:desktop-sidebar-hidden:v1';
+
+function readSidebarPreference() {
+  try {
+    return window.localStorage.getItem(SIDEBAR_STORAGE_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+function AppTopbar({ sidebarHidden, onToggleSidebar }: { sidebarHidden: boolean; onToggleSidebar: () => void }) {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, signOut } = useFirebaseAuth();
@@ -44,12 +54,17 @@ function AppTopbar() {
         </div>
       </div>
 
+      {sidebarHidden && <div className="mr-3 hidden shrink-0 md:block">
+        <DesktopSidebarToggle collapsed onToggle={onToggleSidebar} />
+      </div>}
+
       <div className="hidden min-w-0 flex-1 md:block">
         <p className="truncate text-sm font-semibold">{pageTitle}</p>
-        <p className="text-xs text-muted-foreground">Your placement workspace</p>
+        <p className="truncate text-xs text-muted-foreground">Your placement workspace</p>
       </div>
 
       <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
+        {sidebarHidden && <SupportPrepTrackLink compact />}
         <CommandPalette />
 
         <Button
@@ -125,6 +140,25 @@ function AppTopbar() {
 export function AppShell({ children }: { children: ReactNode }) {
   const location = useLocation();
   const { user } = useFirebaseAuth();
+  const [sidebarHidden, setSidebarHidden] = useState(readSidebarPreference);
+  const restoreToggleFocus = useRef(false);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(SIDEBAR_STORAGE_KEY, String(sidebarHidden));
+    } catch {
+      // Keep the toggle functional when browser storage is unavailable.
+    }
+    if (restoreToggleFocus.current) {
+      restoreToggleFocus.current = false;
+      document.getElementById(sidebarHidden ? 'show-desktop-sidebar' : 'hide-desktop-sidebar')?.focus();
+    }
+  }, [sidebarHidden]);
+
+  const toggleSidebar = () => {
+    restoreToggleFocus.current = true;
+    setSidebarHidden((hidden) => !hidden);
+  };
 
   if (location.pathname === '/auth' || location.pathname === '/verify-email') {
     return <>{children}</>;
@@ -139,9 +173,9 @@ export function AppShell({ children }: { children: ReactNode }) {
       >
         Skip to content
       </a>
-      <DesktopSidebar />
-      <div className="min-w-0 md:pl-[272px]">
-        <AppTopbar />
+      <DesktopSidebar collapsed={sidebarHidden} onToggle={toggleSidebar} />
+      <div className={sidebarHidden ? 'min-w-0' : 'min-w-0 md:pl-[272px]'}>
+        <AppTopbar sidebarHidden={sidebarHidden} onToggleSidebar={toggleSidebar} />
         <main id="main-content" className="min-h-[calc(100vh-4rem)]">
           {children}
         </main>
