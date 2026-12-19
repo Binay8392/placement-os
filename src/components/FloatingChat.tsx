@@ -1,126 +1,48 @@
-import { useState, useRef, useEffect } from 'react';
-import { X, Send, ArrowRight } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { ChatRobot } from '@/components/ChatRobot';
-import { cn } from '@/lib/utils';
-import { useFirebaseAuth } from '@/hooks/useFirebaseAuth';
-import { usePrepTrackChat } from '@/hooks/usePrepTrackChat';
-import { ChatEnginePicker } from '@/components/ChatEnginePicker';
-import ReactMarkdown from 'react-markdown';
+import { useEffect, useRef, useState } from 'react';
+import { Maximize2, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { AIAvatar, ChatWorkspace } from '@/components/chat/ChatWorkspace';
 
 export function FloatingChat() {
   const [open, setOpen] = useState(false);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-  const { user } = useFirebaseAuth();
   const navigate = useNavigate();
-  const { engine, changeEngine, messages, input, setInput, isLoading, error, limitReached, send } =
-    usePrepTrackChat(user?.uid);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const close = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, open]);
+    if (open) close.current?.focus();
+  }, [open]);
+
+  function closeChat() {
+    setOpen(false);
+    requestAnimationFrame(() => trigger.current?.focus());
+  }
 
   return (
     <>
-      {/* Floating robot button */}
       {!open && (
-        <button
-          onClick={() => setOpen(true)}
-          aria-label="Open PrepTrack AI"
-          className="fixed bottom-20 right-4 md:bottom-6 md:right-6 z-50 w-16 h-16 rounded-full bg-card border-2 border-primary shadow-glow flex items-center justify-center hover:scale-110 transition-transform"
-        >
-          <ChatRobot size={44} />
+        <button ref={trigger} type="button" onClick={() => setOpen(true)} aria-label="Open PrepTrack AI" aria-expanded={false}
+          className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom,0px))] right-4 z-50 flex items-center gap-2 rounded-2xl border border-primary/30 bg-card p-1.5 pr-3 text-foreground shadow-lg transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary md:bottom-6 md:right-6">
+          <AIAvatar className="h-10 w-10" />
+          <span className="text-xs font-semibold">Ask AI</span>
         </button>
       )}
-
-      {/* Chat panel */}
       {open && (
-        <div className="fixed bottom-20 right-4 md:bottom-6 md:right-6 z-50 w-[min(340px,calc(100vw-2rem))] h-[min(520px,calc(100dvh-7rem))] rounded-2xl border border-border bg-card shadow-lg flex flex-col overflow-hidden animate-slide-up">
-          {/* Header */}
-          <div className="gradient-primary p-3 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <ChatRobot size={28} />
-              <span className="font-semibold text-primary-foreground text-sm">PrepTrack AI</span>
-            </div>
-            <div className="flex items-center gap-1">
-              <button aria-label="Open full AI chat" onClick={() => { navigate('/ai-chat'); setOpen(false); }} className="p-1 rounded hover:bg-primary-foreground/20 transition-colors">
-                <ArrowRight className="w-4 h-4 text-primary-foreground" />
+        <div aria-label="PrepTrack AI assistant" role="dialog" aria-modal="false"
+          onKeyDown={event => { if (event.key === 'Escape' && !event.defaultPrevented) closeChat(); }}
+          className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom,0px))] right-3 z-50 h-[min(660px,calc(100dvh-6rem-env(safe-area-inset-bottom,0px)))] w-[min(420px,calc(100vw-1.5rem))] overflow-hidden rounded-2xl border border-border bg-card shadow-2xl motion-safe:animate-slide-up md:bottom-6 md:right-6 md:h-[min(700px,calc(100dvh-3rem))]">
+          <ChatWorkspace compact onSupport={closeChat} actions={
+            <>
+              <button type="button" aria-label="Open full AI chat" title="Open full chat" onClick={() => { setOpen(false); navigate('/ai-chat'); }}
+                className="grid h-9 w-9 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                <Maximize2 className="h-4 w-4" aria-hidden="true" />
               </button>
-              <button aria-label="Close AI chat" onClick={() => setOpen(false)} className="p-1 rounded hover:bg-primary-foreground/20 transition-colors">
-                <X className="w-4 h-4 text-primary-foreground" />
+              <button ref={close} type="button" aria-label="Close AI chat" title="Close chat" onClick={closeChat}
+                className="grid h-9 w-9 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                <X className="h-5 w-5" aria-hidden="true" />
               </button>
-            </div>
-          </div>
-
-          <ChatEnginePicker engine={engine} onChange={changeEngine} disabled={isLoading} />
-
-          {/* Messages */}
-          <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-3">
-            {messages.length === 0 && (
-              <div className="text-center text-muted-foreground text-xs mt-4 space-y-2">
-                <ChatRobot size={64} />
-                <p>{engine === "local" ? "Ask about DSA, SQL, interviews, aptitude, or make a study routine." : "Ask about coding, interviews or placement preparation."}</p>
-                {engine === "local" && (
-                  <div className="flex flex-wrap justify-center gap-2">
-                    {["Make a study routine", "Show topics"].map(label => (
-                      <button key={label} type="button" disabled={!user || isLoading}
-                        onClick={() => void send(label === "Show topics" ? label : "Make a routine for me")}
-                        className="rounded-lg border border-border px-3 py-2 text-xs font-medium hover:bg-muted disabled:opacity-50">
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-            {messages.map((m, i) => (
-              <div key={i} className={cn("flex", m.role === 'user' ? 'justify-end' : 'justify-start')}>
-                <div className={cn("max-w-[85%] px-3 py-2 rounded-xl text-xs leading-relaxed",
-                  m.role === 'user' ? 'gradient-primary text-primary-foreground' : 'bg-muted text-foreground')}>
-                  {m.role === "assistant" ? (
-                    <div className="prose prose-sm dark:prose-invert max-w-none break-words [&>p]:my-1 [&>pre]:overflow-x-auto">
-                      <ReactMarkdown>{m.content}</ReactMarkdown>
-                    </div>
-                  ) : m.content}
-                </div>
-              </div>
-            ))}
-            {isLoading && messages[messages.length - 1]?.role !== 'assistant' && (
-              <div className="flex justify-start">
-                <div className="bg-muted px-3 py-2 rounded-xl text-xs text-muted-foreground animate-pulse">Thinking...</div>
-              </div>
-            )}
-            {error && (
-              <div className="text-center">
-                <p className="text-xs text-destructive">{error}</p>
-                {limitReached && (
-                  <Button size="sm" variant="outline" className="mt-2 text-xs" onClick={() => { navigate('/support-us'); setOpen(false); }}>
-                    ❤️ Support Us for Unlimited
-                  </Button>
-                )}
-              </div>
-            )}
-            <div ref={messagesEndRef} />
-          </div>
-
-          {/* Input */}
-          <div className="p-3 border-t border-border">
-            <form onSubmit={(e) => { e.preventDefault(); void send(); }} className="flex gap-2">
-              <input
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                aria-label="Ask PrepTrack AI"
-                placeholder={engine === "local" ? "Ask a placement question..." : "Ask anything..."}
-                maxLength={engine === "local" ? 1000 : undefined}
-                className="flex-1 min-w-0 text-xs bg-muted rounded-lg px-3 py-2 outline-none focus:ring-1 focus:ring-primary text-foreground placeholder:text-muted-foreground"
-                disabled={isLoading}
-              />
-              <Button type="submit" aria-label="Send message" size="icon" className="h-8 w-8 rounded-lg" disabled={isLoading || !input.trim() || !user}>
-                <Send className="w-3.5 h-3.5" />
-              </Button>
-            </form>
-          </div>
+            </>
+          } />
         </div>
       )}
     </>
