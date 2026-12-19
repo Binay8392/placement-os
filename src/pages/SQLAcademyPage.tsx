@@ -104,6 +104,54 @@ function Learning({module,progress,markQuiz,onPractice,onNext,toPlayground,busy,
  </div>;
 }
 
+const PAGE_SIZE=8;
+function PracticeBank({module,question,solvedSet,busy,pickQuestion,pickModule}:{module:Module;question:Question;solvedSet:Set<string>;busy:boolean;pickQuestion:(q:Question)=>void;pickModule:(m:Module,q:Question)=>void}){
+ const [open,setOpen]=useState(false);
+ const [search,setSearch]=useState('');
+ const [level,setLevel]=useState<'All'|Module['level']>('All');
+ const [difficulty,setDifficulty]=useState<'All'|Question['difficulty']>('All');
+ const [status,setStatus]=useState<'All'|'Unsolved'|'Accepted'>('All');
+ const [page,setPage]=useState(0);
+ const counts=useMemo(()=>levels.map(l=>{
+  const questions=ALL_QUESTIONS.filter(x=>x.module.level===l);
+  return {level:l,count:questions.length,solved:questions.filter(x=>solvedSet.has(x.question.id)).length};
+ }),[solvedSet]);
+ const matches=useMemo(()=>{
+  const term=search.trim().toLowerCase();
+  return ALL_QUESTIONS.filter(({module:m,question:q})=>
+    (level==='All'||m.level===level)&&(difficulty==='All'||q.difficulty===difficulty)&&
+    (status==='All'||(status==='Accepted'?solvedSet.has(q.id):!solvedSet.has(q.id)))&&
+    (!term||(m.title+' '+q.title+' '+q.prompt+' '+m.level+' '+q.difficulty).toLowerCase().includes(term)));
+ },[search,level,difficulty,status,solvedSet]);
+ const pages=Math.max(1,Math.ceil(matches.length/PAGE_SIZE));
+ const currentPage=Math.min(page,pages-1);
+ const showBank=open||search.trim().length>0;
+ const reset=()=>{setSearch('');setLevel('All');setDifficulty('All');setStatus('All');setPage(0);};
+ const selectLevel=(l:'All'|Module['level'])=>{setLevel(l);setOpen(true);setPage(0);};
+ const selectQuestion=(m:Module,q:Question)=>{pickModule(m,q);setOpen(false);setSearch('');};
+ return <section className="space-y-3 rounded-2xl border border-border bg-card p-3 sm:p-4">
+  <div className="flex flex-wrap items-start justify-between gap-2">
+   <div><p className="flex items-center gap-1.5 text-xs font-semibold text-primary"><BookMarked className="h-3.5 w-3.5"/> SQL question bank</p><h2 className="mt-1 text-lg font-bold sm:text-xl">Practice questions</h2><p className="mt-1 text-xs text-muted-foreground">{QUESTION_COUNT} exercises · beginner to advanced · real query execution</p></div>
+   <Button variant="outline" size="sm" disabled={busy} aria-expanded={showBank} onClick={()=>{if(showBank){setOpen(false);reset();}else{reset();setOpen(true);}}} className="gap-1.5"><ListChecks className="h-4 w-4"/>{showBank?'Close question bank':`Browse all ${QUESTION_COUNT} questions`}</Button>
+  </div>
+  <div className="grid grid-cols-3 gap-2">{counts.map(c=><button key={c.level} type="button" disabled={busy} onClick={()=>selectLevel(c.level)} aria-pressed={showBank&&level===c.level} className={cn('min-w-0 space-y-1 rounded-xl border p-2.5 text-left transition-colors sm:p-3',showBank&&level===c.level?'border-primary/40 bg-primary/10':'border-border bg-muted/20 hover:bg-muted/50')}><span className={cn('block text-[10px] font-bold sm:text-xs',levelStyle[c.level])}>{c.level==='Foundation'?'Beginner':c.level}</span><span className="block text-base font-bold tabular-nums sm:text-lg">{c.solved}<span className="text-xs font-normal text-muted-foreground"> / {c.count}</span></span><div className="h-1 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-emerald-500" style={{width:`${100*c.solved/c.count}%`}}/></div><span className="block text-[10px] text-muted-foreground">accepted</span></button>)}</div>
+  <div className="relative"><Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground"/><input value={search} onChange={e=>{if(!showBank){setLevel('All');setDifficulty('All');setStatus('All');}setSearch(e.target.value);setOpen(true);setPage(0);}} disabled={busy} placeholder={`Search all ${QUESTION_COUNT} questions by topic or keyword`} aria-label="Search SQL questions" className="w-full rounded-lg border border-border bg-background py-2.5 pl-9 pr-3 text-sm outline-none focus:ring-2 focus:ring-primary/40"/></div>
+  {showBank?<div className="space-y-3">
+   <div className="grid gap-2 sm:grid-cols-3">
+    <label className="space-y-1 text-xs font-medium text-muted-foreground"><span>Level</span><select aria-label="Filter SQL level" value={level} disabled={busy} onChange={e=>{setLevel(e.target.value as typeof level);setPage(0);}} className="w-full rounded-lg border border-border bg-background p-2.5 text-sm text-foreground"><option value="All">All levels</option><option value="Foundation">Beginner</option><option>Intermediate</option><option>Advanced</option></select></label>
+    <label className="space-y-1 text-xs font-medium text-muted-foreground"><span>Difficulty</span><select aria-label="Filter SQL difficulty" value={difficulty} disabled={busy} onChange={e=>{setDifficulty(e.target.value as typeof difficulty);setPage(0);}} className="w-full rounded-lg border border-border bg-background p-2.5 text-sm text-foreground"><option value="All">All difficulties</option><option>Easy</option><option>Medium</option><option>Hard</option></select></label>
+    <label className="space-y-1 text-xs font-medium text-muted-foreground"><span>Status</span><select aria-label="Filter SQL status" value={status} disabled={busy} onChange={e=>{setStatus(e.target.value as typeof status);setPage(0);}} className="w-full rounded-lg border border-border bg-background p-2.5 text-sm text-foreground"><option value="All">All questions</option><option>Unsolved</option><option>Accepted</option></select></label>
+   </div>
+   <div className="flex items-center justify-between gap-2"><p className="text-xs font-medium text-muted-foreground" role="status">{matches.length} matching questions</p><Button variant="ghost" size="sm" disabled={busy} onClick={reset}>Reset filters</Button></div>
+   {matches.length?<div className="divide-y divide-border rounded-xl border border-border">{matches.slice(currentPage*PAGE_SIZE,(currentPage+1)*PAGE_SIZE).map(({module:m,question:q})=><button key={q.id} type="button" disabled={busy} onClick={()=>selectQuestion(m,q)} className={cn('flex w-full min-w-0 items-center gap-2 p-3 text-left transition-colors hover:bg-muted/50',q.id===question.id?'bg-primary/5':'')}><span className={cn('grid h-7 w-7 shrink-0 place-items-center rounded-lg text-[11px] font-semibold',solvedSet.has(q.id)?'bg-emerald-500/10 text-emerald-500':'bg-muted text-muted-foreground')}>{solvedSet.has(q.id)?<CheckCircle2 aria-label="Accepted" className="h-4 w-4"/>:ALL_QUESTIONS.findIndex(x=>x.question.id===q.id)+1}</span><span className="min-w-0 flex-1"><span className="block text-sm font-medium leading-snug">{q.title}</span><span className="mt-0.5 block text-xs text-muted-foreground">{m.title}</span></span><span className={cn('rounded-md px-2 py-1 text-[10px] font-semibold',difficultyStyle[q.difficulty])}>{q.difficulty}</span><ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground"/></button>)}</div>:<p className="rounded-lg border border-dashed border-border p-4 text-center text-sm text-muted-foreground">No matching exercises. Try changing the filters.</p>}
+   {matches.length>PAGE_SIZE&&<div className="flex items-center justify-between gap-2 text-xs text-muted-foreground"><Button variant="outline" size="sm" disabled={busy||currentPage===0} onClick={()=>setPage(currentPage-1)}><ArrowLeft className="mr-1.5 h-3.5 w-3.5"/>Previous page</Button><span>Page {currentPage+1} of {pages}</span><Button variant="outline" size="sm" disabled={busy||currentPage===pages-1} onClick={()=>setPage(currentPage+1)}>Next page<ArrowRight className="ml-1.5 h-3.5 w-3.5"/></Button></div>}
+  </div>:<div className="space-y-2">
+   <div className="flex flex-wrap items-center justify-between gap-2 text-xs"><span className="font-semibold">{module.title}</span><span className="text-muted-foreground">{module.questions.filter(q=>solvedSet.has(q.id)).length}/{module.questions.length} accepted</span></div>
+   <div className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-3">{module.questions.map((q,i)=><button key={q.id} type="button" disabled={busy} aria-pressed={q.id===question.id} onClick={()=>pickQuestion(q)} className={cn('flex min-w-0 items-center gap-2 rounded-lg border px-2.5 py-2 text-left text-xs leading-relaxed',q.id===question.id?'border-primary/40 bg-primary/10 font-semibold text-primary':'border-border text-muted-foreground hover:bg-muted/50')}><span className="shrink-0 tabular-nums">{solvedSet.has(q.id)?<CheckCircle2 className="h-3.5 w-3.5 text-emerald-500"/>:i+1}</span><span className="min-w-0 flex-1">{q.title}</span></button>)}</div>
+  </div>}
+ </section>;
+}
+
 function Academy({uid}:{uid:string}){
  const [progress,setProgress]=useState(()=>loadProgress(uid));
  const [moduleId,setModuleId]=useState(progress.lastModule);
@@ -117,18 +165,16 @@ function Academy({uid}:{uid:string}){
  const [busy,setBusy]=useState(false);
  const busyRef=useRef(false);
  const [hint,setHint]=useState(false),[solution,setSolution]=useState(false),[confirmReset,setConfirmReset]=useState(false);
- const [search,setSearch]=useState('');
  const [storageOk,setStorageOk]=useState(true);
  const mainRef=useRef<HTMLDivElement>(null);
  const code=drafts[question.id]??'';
  const solvedSet=useMemo(()=>new Set(progress.solved),[progress.solved]);
  const completeModules=MODULES.filter(m=>progress.quizzes.includes(m.id)&&m.questions.every(q=>solvedSet.has(q.id))).length;
  const percent=Math.round(solvedSet.size/QUESTION_COUNT*100);
- const found=useMemo(()=>search.trim()?ALL_QUESTIONS.filter(({module:m,question:q})=>(m.title+' '+q.title+' '+q.prompt).toLowerCase().includes(search.toLowerCase().trim())).slice(0,20):[],[search]);
  useEffect(()=>{try{localStorage.setItem(storageKey(uid),JSON.stringify(progress));setStorageOk(true);}catch{setStorageOk(false);}},[progress,uid]);
  const resetResult=()=>{setResult(null);setHint(false);setSolution(false);setConfirmReset(false);};
  const pickModule=(m:Module,nextView:View='learn',q?:Question)=>{
-  if(busyRef.current)return;setModuleId(m.id);setQuestionId(q?.id||m.questions[0].id);setProgress(p=>({...p,lastModule:m.id}));setView(nextView);resetResult();setSearch('');
+  if(busyRef.current)return;setModuleId(m.id);setQuestionId(q?.id||m.questions[0].id);setProgress(p=>({...p,lastModule:m.id}));setView(nextView);resetResult();
  };
  const pickQuestion=(q:Question)=>{if(busyRef.current)return;setQuestionId(q.id);resetResult();};
  const changeView=(v:View)=>{if(busyRef.current)return;setView(v);resetResult();};
@@ -149,7 +195,7 @@ function Academy({uid}:{uid:string}){
  const runPractice=(check:boolean)=>void run({kind:check?'check':'run',sql:code,question});
  const nextIndex=module.questions.findIndex(q=>q.id===question.id);
  const nextLesson=()=>{const next=MODULES[MODULES.indexOf(module)+1];if(next)pickModule(next);};
- const nextQuestion=()=>{const q=module.questions[nextIndex+1];if(q)pickQuestion(q);else nextLesson();};
+ const nextQuestion=()=>{const q=module.questions[nextIndex+1];if(q)pickQuestion(q);else{const next=MODULES[MODULES.indexOf(module)+1];if(next)pickModule(next,'practice');}};
  const resume=()=>{
   const first=MODULES.find(m=>!progress.quizzes.includes(m.id)||m.questions.some(q=>!solvedSet.has(q.id)))||MODULES[0];
   if(!progress.quizzes.includes(first.id))pickModule(first);else pickModule(first,'practice',first.questions.find(q=>!solvedSet.has(q.id)));
@@ -190,11 +236,7 @@ function Academy({uid}:{uid:string}){
    <div ref={mainRef} className="min-w-0 space-y-4" role="region" aria-label="SQL Academy workspace">
     {view==='learn'&&<Learning key={module.id} module={module} progress={progress} markQuiz={markQuiz} onPractice={()=>changeView('practice')} onNext={nextLesson} toPlayground={sql=>{setPlaySql(sql);changeView('playground');}} busy={busy} onExecute={req=>void run(req)} result={result}/>}
     {view==='practice'&&<>
-     <section className="rounded-xl border border-border bg-card p-3 sm:p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-xs font-medium text-muted-foreground">{module.title}</p><h2 className="text-lg font-semibold">Practice questions</h2></div><span className="text-xs text-muted-foreground">{module.questions.filter(q=>solvedSet.has(q.id)).length}/{module.questions.length} accepted</span></div>
-      <div className="relative mt-3"><Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground"/><input value={search} onChange={e=>setSearch(e.target.value)} disabled={busy} placeholder={`Search all ${QUESTION_COUNT} questions by topic or keyword`} aria-label="Search SQL questions" className="w-full rounded-lg border border-border bg-background py-2.5 pl-9 pr-3 text-sm outline-none focus:ring-2 focus:ring-primary/40"/></div>
-      {search.trim()?<div className="mt-2 max-h-64 space-y-1 overflow-y-auto">{found.length?found.map(({module:m,question:q})=><button key={q.id} type="button" disabled={busy} onClick={()=>pickModule(m,'practice',q)} className="flex w-full items-center gap-2 rounded-lg p-2 text-left hover:bg-muted/50"><span className="min-w-0 flex-1"><span className="block text-sm font-medium">{q.title}</span><span className="text-xs text-muted-foreground">{m.title}</span></span><span className="text-[10px] text-muted-foreground">{q.difficulty}</span><ChevronRight className="h-4 w-4 text-muted-foreground"/></button>):<p className="p-3 text-xs text-muted-foreground">No matching exercises.</p>}</div>:<div className="mt-3 flex gap-1.5 overflow-x-auto pb-1">{module.questions.map((q,i)=><button key={q.id} type="button" disabled={busy} aria-pressed={q.id===question.id} onClick={()=>pickQuestion(q)} className={cn('flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-2 text-xs',q.id===question.id?'border-primary/40 bg-primary/10 font-semibold text-primary':'border-border text-muted-foreground hover:bg-muted/50')}>{solvedSet.has(q.id)?<CheckCircle2 className="h-3.5 w-3.5 text-emerald-500"/>:i+1}{q.title}</button>)}</div>}
-     </section>
+     <PracticeBank module={module} question={question} solvedSet={solvedSet} busy={busy} pickQuestion={pickQuestion} pickModule={(m,q)=>pickModule(m,'practice',q)}/>
      <section className="space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-2"><div><div className="flex flex-wrap items-center gap-2"><span className={cn('rounded-md px-2 py-1 text-[10px] font-semibold',difficultyStyle[question.difficulty])}>{question.difficulty}</span><span className="text-xs text-muted-foreground">Question {nextIndex+1} of {module.questions.length}</span>{solvedSet.has(question.id)&&<span className="flex items-center gap-1 text-xs font-medium text-emerald-500"><CheckCircle2 className="h-4 w-4"/> Accepted</span>}</div><h2 className="mt-2 text-xl font-bold">{question.title}</h2></div><div className="flex gap-1"><Button variant="outline" size="icon" aria-label="Previous question" disabled={busy||nextIndex===0} onClick={()=>pickQuestion(module.questions[nextIndex-1])}><ArrowLeft className="h-4 w-4"/></Button><Button variant="outline" size="icon" aria-label="Next question" disabled={busy||(nextIndex===module.questions.length-1&&MODULES[MODULES.length-1]?.id===module.id)} onClick={nextQuestion}><ArrowRight className="h-4 w-4"/></Button></div></div>
       <p className="text-sm leading-7">{question.prompt}</p>
