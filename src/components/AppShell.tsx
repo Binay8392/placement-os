@@ -5,6 +5,7 @@ import { BottomNav, DesktopSidebar } from '@/components/Navigation';
 import { ALL_NAV_ITEMS, isNavItemActive } from '@/config/navigation';
 import { CommandPalette } from '@/components/CommandPalette';
 import { FloatingChat } from '@/components/FloatingChat';
+import { PrepTrackChatProvider } from '@/components/chat/PrepTrackChatProvider';
 import { Logo } from '@/components/Logo';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -123,12 +124,14 @@ function AppTopbar() {
 
 export function AppShell({ children }: { children: ReactNode }) {
   const location = useLocation();
+  const { user } = useFirebaseAuth();
 
   if (location.pathname === '/auth' || location.pathname === '/verify-email') {
     return <>{children}</>;
   }
 
   return (
+    <PrepTrackChatProvider key={user?.uid ?? "guest"} firebaseUid={user?.uid}>
     <div className="min-h-screen bg-background text-foreground">
       <a
         href="#main-content"
@@ -148,5 +151,6 @@ export function AppShell({ children }: { children: ReactNode }) {
         !location.pathname.startsWith('/game-arena/assessment') && <FloatingChat />}
       <BottomNav />
     </div>
+    </PrepTrackChatProvider>
   );
 }
