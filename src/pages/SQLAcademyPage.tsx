@@ -1,0 +1,228 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ArrowDownRight, ArrowLeft, ArrowRight, BookOpen, Check, CheckCircle2, ChevronRight, Code2, Copy,
+  Database, Eye, Filter, GraduationCap, Lightbulb, ListChecks, Loader2, LockKeyhole, Play, RotateCcw,
+  Search, Terminal, Trophy, XCircle, Zap, CircleHelp, Table2, BookMarked,
+} from 'lucide-react';
+import { useFirebaseAuth } from '@/hooks/useFirebaseAuth';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+import { ALL_QUESTIONS, MODULES, QUESTION_COUNT, type Module, type Question } from '@/features/sql-academy/curriculum';
+import { TABLES } from '@/features/sql-academy/database';
+import { DataTable, SchemaView, VisualLesson } from '@/features/sql-academy/VisualLesson';
+import { executeSql } from '@/features/sql-academy/runner';
+import type { Request, Response } from '@/features/sql-academy/engine';
+
+type View='learn'|'practice'|'playground';
+type Progress={solved:string[];quizzes:string[];assisted:string[];revealed:string[];lastModule:string};
+const blankProgress=():Progress=>({solved:[],quizzes:[],assisted:[],revealed:[],lastModule:MODULES[0].id});
+const storageKey=(uid:string)=>`preptrack-sql-academy-v1:${uid}`;
+function loadProgress(uid:string):Progress{
+ try{
+  const raw=JSON.parse(localStorage.getItem(storageKey(uid))||'null');
+  if(!raw)return blankProgress();
+  const validQuestions=new Set(ALL_QUESTIONS.map(x=>x.question.id));const validModules=new Set(MODULES.map(m=>m.id));
+  const safe=(value:unknown,ids:Set<string>)=>Array.isArray(value)?[...new Set(value.filter(x=>typeof x==='string'&&ids.has(x)))]:[];
+  return {solved:safe(raw.solved,validQuestions),quizzes:safe(raw.quizzes,validModules),assisted:safe(raw.assisted,validQuestions),revealed:safe(raw.revealed,validQuestions),lastModule:validModules.has(raw.lastModule)?raw.lastModule:MODULES[0].id};
+ }catch{return blankProgress();}
+}
+const levels=['Foundation','Intermediate','Advanced'] as const;
+const levelStyle={Foundation:'text-emerald-600 dark:text-emerald-400',Intermediate:'text-amber-600 dark:text-amber-400',Advanced:'text-violet-600 dark:text-violet-300'};
+const difficultyStyle={Easy:'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10',Medium:'text-amber-600 dark:text-amber-400 bg-amber-500/10',Hard:'text-rose-600 dark:text-rose-400 bg-rose-500/10'};
+const keywords=/\b(SELECT|FROM|WHERE|AS|DISTINCT|AND|OR|NOT|IN|BETWEEN|LIKE|IS|NULL|ORDER|BY|ASC|DESC|LIMIT|OFFSET|HAVING|GROUP|JOIN|LEFT|RIGHT|INNER|OUTER|ON|CASE|WHEN|THEN|ELSE|END|WITH|RECURSIVE|UNION|ALL|INTERSECT|EXCEPT|OVER|PARTITION|ROWS|CURRENT|ROW|UNBOUNDED|PRECEDING|INSERT|INTO|VALUES|UPDATE|SET|DELETE|CREATE|INDEX|TABLE|BEGIN|COMMIT|ROLLBACK|EXPLAIN|QUERY|PLAN|PRIMARY|KEY|INTEGER|TEXT)\b/gi;
+function SqlCode({sql}:{sql:string}){
+ const parts=sql.split(keywords);
+ return <pre className="max-w-full overflow-auto whitespace-pre-wrap break-words rounded-lg bg-[#0c1728] p-4 font-mono text-xs leading-[1.85] text-slate-200 sm:text-sm"><code>{parts.map((part,i)=><span key={i} className={i%2===1?'font-semibold text-cyan-300':undefined}>{part}</span>)}</code></pre>;
+}
+function Editor({value,onChange,onRun,busy,label}:{value:string;onChange:(v:string)=>void;onRun:()=>void;busy:boolean;label:string}){
+ const gutter=useRef<HTMLDivElement>(null);
+ const lines=Math.max(10,value.split('\n').length);
+ const [copied,setCopied]=useState(false);
+ async function copy(){try{await navigator.clipboard.writeText(value);setCopied(true);setTimeout(()=>setCopied(false),1200);}catch{setCopied(false);}}
+ return <div className="overflow-hidden rounded-xl border border-[#34425a] bg-[#0c1728] text-slate-200">
+  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-[#142237] px-3 py-2"><span className="flex items-center gap-2 text-xs font-semibold"><span className="flex h-6 w-6 items-center justify-center rounded-md bg-cyan-400/15 text-cyan-200"><Database className="h-3.5 w-3.5"/></span> query.sql</span><div className="flex items-center gap-2"><span className="hidden text-[10px] text-slate-400 sm:inline">SQLite · Ctrl / ⌘ + Enter</span><button type="button" onClick={()=>void copy()} aria-label="Copy query" title="Copy query" className="rounded-md p-1.5 text-slate-400 hover:bg-white/10 hover:text-white">{copied?<Check className="h-4 w-4 text-emerald-300"/>:<Copy className="h-4 w-4"/>}</button></div></div>
+  <div className="relative flex min-w-0">
+   <div ref={gutter} aria-hidden className="h-[276px] w-10 shrink-0 overflow-hidden border-r border-white/5 bg-[#101c2e] pt-3 text-right font-mono text-xs leading-6 text-slate-500">{Array.from({length:lines},(_,i)=><div key={i} className="pr-2">{i+1}</div>)}</div>
+   <textarea value={value} onChange={e=>onChange(e.target.value)} readOnly={busy} aria-label={label} spellCheck={false} autoCapitalize="off" autoCorrect="off" wrap="off" maxLength={20000} placeholder="-- Write your SQL query here" onScroll={e=>{if(gutter.current)gutter.current.scrollTop=e.currentTarget.scrollTop;}} onKeyDown={e=>{
+    if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();if(!busy)onRun();}
+    if(e.key==='Tab'&&!e.shiftKey&&!busy){e.preventDefault();const el=e.currentTarget;const start=el.selectionStart;onChange(value.slice(0,start)+'  '+value.slice(el.selectionEnd));requestAnimationFrame(()=>el.setSelectionRange(start+2,start+2));}
+   }} className="h-[276px] w-full min-w-0 resize-none overflow-auto bg-transparent p-3 font-mono text-sm leading-6 text-slate-100 outline-none placeholder:text-slate-500 focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-cyan-400/60"/>
+  </div>
+  <div className="flex items-center justify-between border-t border-white/10 px-3 py-2 text-[10px] text-slate-400"><span>{value.split('\n').length} lines · {value.length} characters</span><span>Local practice database</span></div>
+ </div>;
+}
+function Feedback({result,busy,label,expectedOnly=false}:{result:Response|null;busy:boolean;label:string;expectedOnly?:boolean}){
+ if(busy)return <div role="status" className="flex items-center gap-3 rounded-xl border border-border bg-muted/20 p-4 text-sm"><Loader2 className="h-5 w-5 animate-spin text-primary"/> Running SQLite in an isolated browser worker…</div>;
+ if(!result)return <div className="rounded-xl border border-dashed border-border p-5 text-center"><Terminal className="mx-auto mb-2 h-5 w-5 text-muted-foreground"/><p className="text-sm font-medium">{label}</p><p className="mt-1 text-xs text-muted-foreground">Output, row counts and feedback will appear here.</p></div>;
+ return <div className="space-y-3" aria-live="polite">
+  {(result.error||result.message)&&<div className={cn('flex items-start gap-2.5 rounded-xl border p-3 text-sm',result.error||result.passed===false?'border-rose-500/25 bg-rose-500/5':result.passed?'border-emerald-500/25 bg-emerald-500/5':'border-border bg-muted/30')}>
+    {result.error||result.passed===false?<XCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-500"/>:result.passed?<CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-500"/>:<Terminal className="mt-0.5 h-5 w-5 shrink-0 text-primary"/>}<div className="min-w-0 flex-1"><p className="break-words font-medium">{result.error||result.message}</p><p className="mt-1 text-xs text-muted-foreground">{result.elapsedMs} ms in local engine</p></div></div>}
+  {result.checks?.map(check=><div key={check.name} className="flex items-start gap-2 rounded-lg border border-border p-3"><span className={cn('mt-0.5',check.passed?'text-emerald-500':'text-rose-500')}>{check.passed?<CheckCircle2 className="h-4 w-4"/>:<XCircle className="h-4 w-4"/>}</span><div><p className="text-xs font-semibold">{check.name}</p><p className="mt-1 break-words text-xs text-muted-foreground">{check.message}</p></div></div>)}
+  <div className={cn('grid min-w-0 gap-3',result.actual&&result.expected&&'xl:grid-cols-2')}>
+   {result.actual&&<DataTable table={result.actual} title="Your output" limit={100}/>}
+   {result.expected&&<DataTable table={result.expected} title={expectedOnly?'Expected sample output':'Expected sample output'} limit={100}/>}
+  </div>
+ </div>;
+}
+function DatabaseExplorer({expanded=false}:{expanded?:boolean}){
+ const [tableName,setTableName]=useState('employees');
+ const [showRelationships,setShowRelationships]=useState(expanded);
+ const table=TABLES.find(t=>t.name===tableName)||TABLES[0];
+ return <div className="space-y-3 rounded-xl border border-border bg-card p-3 sm:p-4">
+   <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="flex items-center gap-2 text-sm font-semibold"><Database className="h-4 w-4 text-primary"/> Practice database</h3><button type="button" onClick={()=>setShowRelationships(v=>!v)} className="text-xs font-medium text-primary hover:underline">{showRelationships?'Hide relationships':'View relationships'}</button></div>
+   {showRelationships&&<SchemaView/>}
+   <div className="flex gap-1 overflow-x-auto pb-1">{TABLES.map(t=><button type="button" key={t.name} onClick={()=>setTableName(t.name)} aria-pressed={tableName===t.name} className={cn('shrink-0 rounded-md px-2.5 py-1.5 font-mono text-xs',t.name===tableName?'bg-primary/10 font-semibold text-primary':'bg-muted/50 text-muted-foreground hover:text-foreground')}>{t.name}</button>)}</div>
+   <p className="text-xs text-muted-foreground">{table.description}</p>
+   <div className="flex flex-wrap gap-1.5">{table.columns.map((c,i)=><span key={c} className="rounded-md border border-border bg-muted/20 px-2 py-1 font-mono text-[10px]"><span className="font-semibold">{c}</span> <span className="text-muted-foreground">{table.fields[i].split(' ')[0]} {table.fields[i].includes('PRIMARY KEY')?'PK':table.fields[i].includes('REFERENCES')?'FK':''}</span></span>)}</div>
+   <DataTable table={{columns:table.columns,rows:table.rows}} title={table.name} limit={expanded?20:8}/>
+ </div>;
+}
+function Learning({module,progress,markQuiz,onPractice,onNext,toPlayground,busy,onExecute,result}:{module:Module;progress:Progress;markQuiz:(id:string)=>void;onPractice:()=>void;onNext:()=>void;toPlayground:(sql:string)=>void;busy:boolean;onExecute:(request:Request)=>void;result:Response|null}){
+ const [answer,setAnswer]=useState<number|null>(null);
+ return <div className="space-y-4 min-w-0">
+  <section className="rounded-2xl border border-border bg-card p-4 sm:p-6">
+    <div className="mb-4 flex flex-wrap items-center gap-2"><span className={cn('text-xs font-semibold',levelStyle[module.level])}>{module.level}</span><span className="text-xs text-muted-foreground">· {module.questions.length} exercises</span>{progress.quizzes.includes(module.id)&&<span className="ml-auto flex items-center gap-1 text-xs text-emerald-500"><CheckCircle2 className="h-4 w-4"/> Concept checked</span>}</div>
+    <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">{module.title}</h2><p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{module.subtitle}</p>
+    <h3 className="mb-3 mt-6 flex items-center gap-2 text-sm font-semibold"><BookOpen className="h-4 w-4 text-primary"/> Understand the concept</h3>
+    <div className="grid gap-2 sm:grid-cols-2">{module.concepts.map((concept,i)=><div key={i} className="flex gap-2.5 rounded-xl border border-border/70 bg-muted/20 p-3"><span className="mt-0.5 h-2 w-2 shrink-0 rounded-full bg-primary"/><p className="text-sm leading-relaxed">{concept}</p></div>)}</div>
+    <h3 className="mb-3 mt-6 flex items-center gap-2 text-sm font-semibold"><Zap className="h-4 w-4 text-primary"/> Visual walkthrough</h3>
+    <VisualLesson key={module.id} module={module}/>
+  </section>
+  <section className="space-y-3 rounded-2xl border border-border bg-card p-4 sm:p-6">
+   <div><h3 className="text-lg font-semibold">{module.example.title}</h3><p className="mt-1 text-xs text-muted-foreground">Worked example · click Run example to see the real data</p></div>
+   <SqlCode sql={module.example.sql}/>
+   <div className="flex flex-wrap gap-2"><Button disabled={busy} onClick={()=>onExecute({kind:'run',sql:module.example.sql})} className="gap-2"><Play className="h-4 w-4"/> Run example</Button><Button variant="outline" disabled={busy} onClick={()=>toPlayground(module.example.sql)} className="gap-2"><Code2 className="h-4 w-4"/> Edit in playground</Button></div>
+   <p className="rounded-xl border border-cyan-500/20 bg-cyan-500/5 p-3 text-sm leading-relaxed">{module.example.why}</p>
+   <Feedback result={result} busy={busy} label="Inspect the example output"/>
+  </section>
+  <section className="space-y-3 rounded-2xl border border-border bg-card p-4 sm:p-6">
+    <h3 className="flex items-center gap-2 text-lg font-semibold"><CircleHelp className="h-5 w-5 text-primary"/> Quick concept check</h3><p className="text-sm font-medium">{module.quiz.question}</p>
+    <div className="grid gap-2 sm:grid-cols-2">{module.quiz.choices.map((choice,i)=><button type="button" key={choice} aria-pressed={answer===i} onClick={()=>{setAnswer(i);if(i===module.quiz.correct)markQuiz(module.id);}} className={cn('flex min-w-0 items-center gap-2 rounded-lg border p-3 text-left text-sm transition-colors',answer===i?(i===module.quiz.correct?'border-emerald-500/50 bg-emerald-500/10':'border-rose-500/50 bg-rose-500/5'):'border-border hover:border-primary/40 hover:bg-muted/40')}><span className="grid h-6 w-6 shrink-0 place-items-center rounded-md border border-border text-xs font-semibold">{String.fromCharCode(65+i)}</span><span className="flex-1">{choice}</span>{answer===i&&(i===module.quiz.correct?<CheckCircle2 className="h-4 w-4 text-emerald-500"/>:<XCircle className="h-4 w-4 text-rose-500"/>)}</button>)}</div>
+    {answer!==null&&<p role="status" className={cn('rounded-lg p-3 text-sm',answer===module.quiz.correct?'bg-emerald-500/10':'bg-rose-500/5')}><strong>{answer===module.quiz.correct?'Correct! ':'Not quite. '}</strong>{module.quiz.why}</p>}
+    <div className="flex flex-wrap justify-between gap-2 pt-2"><Button disabled={busy} onClick={onPractice} className="gap-2">Practice {module.questions.length} questions <ArrowRight className="h-4 w-4"/></Button><Button variant="ghost" disabled={busy||MODULES[MODULES.length-1]?.id===module.id} onClick={onNext} className="gap-1">Next lesson <ChevronRight className="h-4 w-4"/></Button></div>
+  </section>
+ </div>;
+}
+
+function Academy({uid}:{uid:string}){
+ const [progress,setProgress]=useState(()=>loadProgress(uid));
+ const [moduleId,setModuleId]=useState(progress.lastModule);
+ const module=MODULES.find(m=>m.id===moduleId)||MODULES[0];
+ const [view,setView]=useState<View>('learn');
+ const [questionId,setQuestionId]=useState(module.questions[0].id);
+ const question=module.questions.find(q=>q.id===questionId)||module.questions[0];
+ const [drafts,setDrafts]=useState<Record<string,string>>({});
+ const [playSql,setPlaySql]=useState('SELECT name, salary FROM employees\nORDER BY salary DESC, id;');
+ const [result,setResult]=useState<Response|null>(null);
+ const [busy,setBusy]=useState(false);
+ const busyRef=useRef(false);
+ const [hint,setHint]=useState(false),[solution,setSolution]=useState(false),[confirmReset,setConfirmReset]=useState(false);
+ const [search,setSearch]=useState('');
+ const [storageOk,setStorageOk]=useState(true);
+ const mainRef=useRef<HTMLDivElement>(null);
+ const code=drafts[question.id]??'';
+ const solvedSet=useMemo(()=>new Set(progress.solved),[progress.solved]);
+ const completeModules=MODULES.filter(m=>progress.quizzes.includes(m.id)&&m.questions.every(q=>solvedSet.has(q.id))).length;
+ const percent=Math.round(solvedSet.size/QUESTION_COUNT*100);
+ const found=useMemo(()=>search.trim()?ALL_QUESTIONS.filter(({module:m,question:q})=>(m.title+' '+q.title+' '+q.prompt).toLowerCase().includes(search.toLowerCase().trim())).slice(0,20):[],[search]);
+ useEffect(()=>{try{localStorage.setItem(storageKey(uid),JSON.stringify(progress));setStorageOk(true);}catch{setStorageOk(false);}},[progress,uid]);
+ const resetResult=()=>{setResult(null);setHint(false);setSolution(false);setConfirmReset(false);};
+ const pickModule=(m:Module,nextView:View='learn',q?:Question)=>{
+  if(busyRef.current)return;setModuleId(m.id);setQuestionId(q?.id||m.questions[0].id);setProgress(p=>({...p,lastModule:m.id}));setView(nextView);resetResult();setSearch('');
+ };
+ const pickQuestion=(q:Question)=>{if(busyRef.current)return;setQuestionId(q.id);resetResult();};
+ const changeView=(v:View)=>{if(busyRef.current)return;setView(v);resetResult();};
+ const markQuiz=(id:string)=>setProgress(p=>p.quizzes.includes(id)?p:{...p,quizzes:[...p.quizzes,id]});
+ const reveal=()=>{setSolution(true);setProgress(p=>p.revealed.includes(question.id)?p:{...p,revealed:[...p.revealed,question.id]});};
+ const run=async(request:Request)=>{
+   if(busyRef.current)return;
+   busyRef.current=true;setBusy(true);setResult(null);
+   try{
+    const response=await executeSql(request);setResult(response);
+    if(request.kind==='check'&&response.passed){
+      const id=request.question.id;
+      setProgress(p=>p.solved.includes(id)?p:{...p,solved:[...p.solved,id],assisted:p.revealed.includes(id)?[...new Set([...p.assisted,id])]:p.assisted});
+    }
+   }finally{busyRef.current=false;setBusy(false);}
+ };
+ const changeCode=(v:string)=>{if(!busyRef.current){setDrafts(p=>({...p,[question.id]:v}));setResult(null);}};
+ const runPractice=(check:boolean)=>void run({kind:check?'check':'run',sql:code,question});
+ const nextIndex=module.questions.findIndex(q=>q.id===question.id);
+ const nextLesson=()=>{const next=MODULES[MODULES.indexOf(module)+1];if(next)pickModule(next);};
+ const nextQuestion=()=>{const q=module.questions[nextIndex+1];if(q)pickQuestion(q);else nextLesson();};
+ const resume=()=>{
+  const first=MODULES.find(m=>!progress.quizzes.includes(m.id)||m.questions.some(q=>!solvedSet.has(q.id)))||MODULES[0];
+  if(!progress.quizzes.includes(first.id))pickModule(first);else pickModule(first,'practice',first.questions.find(q=>!solvedSet.has(q.id)));
+ };
+ return <div className="mx-auto max-w-[1650px] space-y-4 px-3 pb-28 pt-4 sm:px-6 sm:pt-6 md:pb-10">
+  <header className="relative overflow-hidden rounded-2xl border border-cyan-400/20 bg-[#101d30] p-5 text-slate-100 shadow-lg sm:p-7">
+   <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(6,182,212,0.22),transparent_56%)]"/>
+   <div className="relative flex flex-col gap-5 xl:flex-row xl:items-center xl:justify-between">
+    <div className="min-w-0 max-w-2xl">
+     <div className="flex items-center gap-2 text-xs font-semibold text-cyan-200"><Database className="h-4 w-4"/> PrepTrack learning lab</div>
+     <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">SQL Academy</h1>
+     <p className="mt-2 text-sm leading-relaxed text-slate-300 sm:text-base">Learn SQL from your first SELECT to advanced placement queries. Visual lessons, real databases, and hands-on practice.</p>
+     <div className="mt-4 flex flex-wrap gap-2"><Button className="bg-cyan-400 font-semibold text-slate-950 hover:bg-cyan-300" disabled={busy} onClick={resume}>Continue learning <ArrowRight className="ml-1.5 h-4 w-4"/></Button><Button variant="outline" className="border-white/20 bg-white/5 text-slate-100 hover:bg-white/10 hover:text-white" disabled={busy} onClick={()=>changeView('playground')}><Terminal className="mr-1.5 h-4 w-4"/> SQL playground</Button></div>
+    </div>
+    <div className="grid shrink-0 grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-2 2xl:grid-cols-4">{[{value:MODULES.length,label:'Lessons'},{value:QUESTION_COUNT,label:'Query exercises'},{value:solvedSet.size,label:'Accepted'},{value:completeModules,label:'Modules complete'}].map(stat=><div key={stat.label} className="rounded-xl border border-white/10 bg-white/5 px-3 py-3"><p className="text-xl font-bold tabular-nums text-white sm:text-2xl">{stat.value}</p><p className="mt-1 text-[11px] text-slate-300">{stat.label}</p></div>)}</div>
+   </div>
+   <div className="relative mt-5"><div className="mb-2 flex items-center justify-between text-xs text-slate-300"><span>Practice progress · {solvedSet.size}/{QUESTION_COUNT} exercises</span><strong className="text-cyan-200">{percent}%</strong></div><div role="progressbar" aria-label="SQL practice progress" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} className="h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-emerald-400 transition-[width]" style={{width:`${percent}%`}}/></div></div>
+  </header>
+  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-2.5 py-2">
+   <div role="tablist" aria-label="SQL learning modes" className="flex max-w-full gap-1 overflow-x-auto">
+    {([{id:'learn',label:'Learn',icon:BookOpen},{id:'practice',label:'Practice',icon:Code2},{id:'playground',label:'Playground',icon:Terminal}] as const).map(item=><button type="button" key={item.id} role="tab" aria-selected={view===item.id} disabled={busy} onClick={()=>changeView(item.id)} className={cn('flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-colors sm:text-sm',view===item.id?'bg-primary/10 text-primary':'text-muted-foreground hover:bg-muted/50 hover:text-foreground')}><item.icon className="h-4 w-4"/>{item.label}</button>)}
+   </div>
+   <span className="flex items-center gap-1.5 px-1 text-[11px] text-muted-foreground"><LockKeyhole className="h-3.5 w-3.5 text-emerald-500"/> SQLite runs on your device</span>
+  </div>
+  <div className="grid min-w-0 gap-4 xl:grid-cols-[256px_minmax(0,1fr)]">
+   <aside className="min-w-0 space-y-3">
+    <div className="rounded-xl border border-border bg-card p-3 xl:hidden"><label htmlFor="sql-mobile-module" className="mb-1.5 block text-xs font-semibold">Choose a lesson</label><select id="sql-mobile-module" disabled={busy} value={module.id} onChange={e=>{const m=MODULES.find(m=>m.id===e.target.value);if(m)pickModule(m,view==='practice'?'practice':'learn');}} className="w-full rounded-lg border border-border bg-background p-2.5 text-sm">{MODULES.map((m,i)=><option key={m.id} value={m.id}>{i+1}. {m.title} ({m.questions.filter(q=>solvedSet.has(q.id)).length}/{m.questions.length})</option>)}</select></div>
+    <div className="hidden rounded-xl border border-border bg-card p-3 xl:block">
+      <h2 className="mb-3 flex items-center gap-2 px-1 text-sm font-semibold"><GraduationCap className="h-4 w-4 text-primary"/> Learning roadmap</h2>
+      <div className="space-y-2">{MODULES.map((m,i)=>{
+        const count=m.questions.filter(q=>solvedSet.has(q.id)).length;const complete=progress.quizzes.includes(m.id)&&count===m.questions.length;
+        const prior=MODULES[i-1];const heading=!prior||prior.level!==m.level;
+        return <div key={m.id}>{heading&&<p className={cn('mb-1.5 mt-3 px-1 text-[10px] font-bold uppercase tracking-wider',levelStyle[m.level])}>{m.level}</p>}<button disabled={busy} type="button" title={m.title} aria-current={m.id===module.id?'step':undefined} onClick={()=>pickModule(m,view==='practice'?'practice':'learn')} className={cn('flex w-full items-center gap-2 rounded-lg border p-2.5 text-left transition-colors',m.id===module.id?'border-primary/35 bg-primary/10':'border-transparent hover:bg-muted/50')}><span className={cn('grid h-7 w-7 shrink-0 place-items-center rounded-lg text-xs font-semibold',complete?'bg-emerald-500/10 text-emerald-500':'bg-muted text-muted-foreground')}>{complete?<Check className="h-4 w-4"/>:i+1}</span><span className="min-w-0 flex-1"><span className="block text-xs font-semibold leading-snug">{m.title}</span><span className="mt-1 block text-[10px] text-muted-foreground">{count}/{m.questions.length} solved · {m.level}</span></span>{m.id===module.id&&<ChevronRight className="h-4 w-4 shrink-0 text-primary"/>}</button></div>;
+      })}</div>
+    </div>
+    <div className="rounded-xl border border-border bg-card p-3"><h3 className="flex items-center gap-2 text-sm font-semibold"><Trophy className="h-4 w-4 text-primary"/> Learning record</h3><div className="mt-3 space-y-2 text-xs"><div className="flex justify-between"><span className="text-muted-foreground">Concept checks</span><strong>{progress.quizzes.length}/{MODULES.length}</strong></div><div className="flex justify-between"><span className="text-muted-foreground">Independent solves</span><strong>{progress.solved.filter(id=>!progress.assisted.includes(id)).length}</strong></div><div className="flex justify-between"><span className="text-muted-foreground">Solved after solution</span><strong>{progress.assisted.length}</strong></div></div><p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">{storageOk?'Progress is saved for your account on this device.':'Storage unavailable; your progress will last for this session only.'}</p></div>
+   </aside>
+   <div ref={mainRef} className="min-w-0 space-y-4" role="region" aria-label="SQL Academy workspace">
+    {view==='learn'&&<Learning key={module.id} module={module} progress={progress} markQuiz={markQuiz} onPractice={()=>changeView('practice')} onNext={nextLesson} toPlayground={sql=>{setPlaySql(sql);changeView('playground');}} busy={busy} onExecute={req=>void run(req)} result={result}/>}
+    {view==='practice'&&<>
+     <section className="rounded-xl border border-border bg-card p-3 sm:p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-xs font-medium text-muted-foreground">{module.title}</p><h2 className="text-lg font-semibold">Practice questions</h2></div><span className="text-xs text-muted-foreground">{module.questions.filter(q=>solvedSet.has(q.id)).length}/{module.questions.length} accepted</span></div>
+      <div className="relative mt-3"><Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground"/><input value={search} onChange={e=>setSearch(e.target.value)} disabled={busy} placeholder={`Search all ${QUESTION_COUNT} questions by topic or keyword`} aria-label="Search SQL questions" className="w-full rounded-lg border border-border bg-background py-2.5 pl-9 pr-3 text-sm outline-none focus:ring-2 focus:ring-primary/40"/></div>
+      {search.trim()?<div className="mt-2 max-h-64 space-y-1 overflow-y-auto">{found.length?found.map(({module:m,question:q})=><button key={q.id} type="button" disabled={busy} onClick={()=>pickModule(m,'practice',q)} className="flex w-full items-center gap-2 rounded-lg p-2 text-left hover:bg-muted/50"><span className="min-w-0 flex-1"><span className="block text-sm font-medium">{q.title}</span><span className="text-xs text-muted-foreground">{m.title}</span></span><span className="text-[10px] text-muted-foreground">{q.difficulty}</span><ChevronRight className="h-4 w-4 text-muted-foreground"/></button>):<p className="p-3 text-xs text-muted-foreground">No matching exercises.</p>}</div>:<div className="mt-3 flex gap-1.5 overflow-x-auto pb-1">{module.questions.map((q,i)=><button key={q.id} type="button" disabled={busy} aria-pressed={q.id===question.id} onClick={()=>pickQuestion(q)} className={cn('flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-2 text-xs',q.id===question.id?'border-primary/40 bg-primary/10 font-semibold text-primary':'border-border text-muted-foreground hover:bg-muted/50')}>{solvedSet.has(q.id)?<CheckCircle2 className="h-3.5 w-3.5 text-emerald-500"/>:i+1}{q.title}</button>)}</div>}
+     </section>
+     <section className="space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-5">
+      <div className="flex flex-wrap items-start justify-between gap-2"><div><div className="flex flex-wrap items-center gap-2"><span className={cn('rounded-md px-2 py-1 text-[10px] font-semibold',difficultyStyle[question.difficulty])}>{question.difficulty}</span><span className="text-xs text-muted-foreground">Question {nextIndex+1} of {module.questions.length}</span>{solvedSet.has(question.id)&&<span className="flex items-center gap-1 text-xs font-medium text-emerald-500"><CheckCircle2 className="h-4 w-4"/> Accepted</span>}</div><h2 className="mt-2 text-xl font-bold">{question.title}</h2></div><div className="flex gap-1"><Button variant="outline" size="icon" aria-label="Previous question" disabled={busy||nextIndex===0} onClick={()=>pickQuestion(module.questions[nextIndex-1])}><ArrowLeft className="h-4 w-4"/></Button><Button variant="outline" size="icon" aria-label="Next question" disabled={busy||(nextIndex===module.questions.length-1&&MODULES[MODULES.length-1]?.id===module.id)} onClick={nextQuestion}><ArrowRight className="h-4 w-4"/></Button></div></div>
+      <p className="text-sm leading-7">{question.prompt}</p>
+      <p className="rounded-lg bg-muted/30 p-3 text-xs leading-relaxed text-muted-foreground">{question.verify?'Write a SQL statement or script that makes the requested change. The grader compares database state; each attempt begins fresh.':`Return the requested columns in their stated order. Column aliases do not matter. ${question.ordered?'Row order is checked.':'Row order is ignored; duplicates still matter.'} Equivalent correct queries are accepted.`}</p>
+      <DatabaseExplorer/>
+      <Editor value={code} onChange={changeCode} onRun={()=>runPractice(false)} busy={busy} label="Write your SQL solution"/>
+      <div className="flex flex-wrap gap-2"><Button variant="outline" disabled={busy||!code.trim()} onClick={()=>runPractice(false)} className="gap-2"><Play className="h-4 w-4"/> Run query</Button><Button disabled={busy||!code.trim()} onClick={()=>runPractice(true)} className="gap-2"><CheckCircle2 className="h-4 w-4"/> Check answer</Button><Button variant="ghost" disabled={busy||!code} onClick={()=>setConfirmReset(v=>!v)} className="gap-1 text-muted-foreground"><RotateCcw className="h-4 w-4"/> Clear</Button></div>
+      {confirmReset&&<div className="flex flex-wrap items-center gap-2 rounded-lg bg-muted/40 p-3 text-xs"><p className="flex-1">Clear only this question’s draft?</p><Button size="sm" variant="outline" onClick={()=>setConfirmReset(false)}>Cancel</Button><Button size="sm" variant="destructive" onClick={()=>{changeCode('');setConfirmReset(false);}}>Clear draft</Button></div>}
+      <div className="flex flex-wrap gap-2 border-t border-border pt-3"><Button size="sm" variant="outline" onClick={()=>setHint(v=>!v)} className="gap-1.5"><Lightbulb className="h-4 w-4 text-amber-500"/>{hint?'Hide hint':'Get hint'}</Button><Button size="sm" variant="outline" disabled={busy} onClick={()=>void run({kind:'expected',question})} className="gap-1.5"><Table2 className="h-4 w-4"/> Expected output</Button><Button size="sm" variant="outline" onClick={()=>solution?setSolution(false):reveal()} className="gap-1.5"><Eye className="h-4 w-4"/>{solution?'Hide solution':'Reveal solution'}</Button></div>
+      {hint&&<div className="rounded-xl border border-amber-500/25 bg-amber-500/5 p-3 text-sm"><strong className="text-amber-600 dark:text-amber-300">Hint: </strong>{question.hint}</div>}
+      {solution&&<div className="space-y-2 rounded-xl border border-border p-3"><p className="text-xs font-semibold">Reference solution · first solve after viewing is marked assisted</p><SqlCode sql={question.solution}/><p className="text-sm leading-relaxed">{question.explanation}</p><Button size="sm" variant="outline" disabled={busy} onClick={()=>changeCode(question.solution+';')}>Load reference into editor</Button></div>}
+      <Feedback result={result} busy={busy} label="Run or check your answer" expectedOnly={!result?.actual}/>
+      {result?.passed&&<div className="flex flex-wrap items-center gap-2 rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-3"><div className="flex-1"><h3 className="text-sm font-semibold">Correct on both datasets</h3><p className="mt-1 text-xs text-muted-foreground">{question.explanation}</p></div><Button disabled={busy||(nextIndex===module.questions.length-1&&MODULES[MODULES.length-1]?.id===module.id)} onClick={nextQuestion}>Next <ArrowRight className="ml-1 h-4 w-4"/></Button></div>}
+     </section>
+    </>}
+    {view==='playground'&&<section className="space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-6">
+     <div><div className="flex items-center gap-2 text-xs font-semibold text-primary"><Terminal className="h-4 w-4"/> Free practice</div><h2 className="mt-1 text-2xl font-semibold">SQL playground</h2><p className="mt-2 text-sm leading-relaxed text-muted-foreground">Experiment with the same sample database using actual SQLite. Write up to 16 statements in a single run. Queries and changes are local; every new run starts with fresh seed data. SQLite syntax differs from MySQL, PostgreSQL and SQL Server.</p></div>
+     <DatabaseExplorer expanded/>
+     <Editor value={playSql} onChange={v=>{setPlaySql(v);setResult(null);}} onRun={()=>void run({kind:'run',sql:playSql})} busy={busy} label="SQL playground editor"/>
+     <div className="flex flex-wrap gap-2"><Button disabled={busy||!playSql.trim()} onClick={()=>void run({kind:'run',sql:playSql})} className="gap-2"><Play className="h-4 w-4"/> Execute SQL</Button><Button variant="outline" disabled={busy} onClick={()=>{setPlaySql('SELECT * FROM employees;');setResult(null);}}>Load SELECT example</Button></div>
+     <Feedback result={result} busy={busy} label="Execute a query to see your output"/>
+    </section>}
+   </div>
+  </div>
+  <p className="text-center text-[11px] leading-relaxed text-muted-foreground">Practice database: fictional records · SQLite · browser-only execution · no AI credits or backend database access</p>
+ </div>;
+}
+export default function SQLAcademyPage(){
+ const {user}=useFirebaseAuth();
+ return <Academy uid={user?.uid||'guest'} key={user?.uid||'guest'}/>;
+}
