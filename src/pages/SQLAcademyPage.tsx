@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { ALL_QUESTIONS, MODULES, QUESTION_COUNT, type Module, type Question } from '@/features/sql-academy/curriculum';
 import { TABLES } from '@/features/sql-academy/database';
+import { questionTables, schemaErrorHint } from '@/features/sql-academy/practiceContext';
 import { DataTable, SchemaView, VisualLesson } from '@/features/sql-academy/VisualLesson';
 import { executeSql } from '@/features/sql-academy/runner';
 import type { Request, Response } from '@/features/sql-academy/engine';
@@ -51,31 +52,50 @@ function Editor({value,onChange,onRun,busy,label}:{value:string;onChange:(v:stri
   <div className="flex items-center justify-between border-t border-white/10 px-3 py-2 text-[10px] text-slate-400"><span>{value.split('\n').length} lines · {value.length} characters</span><span>Local practice database</span></div>
  </div>;
 }
-function Feedback({result,busy,label,expectedOnly=false}:{result:Response|null;busy:boolean;label:string;expectedOnly?:boolean}){
+function Feedback({result,busy,label,expectedOnly=false,question}:{result:Response|null;busy:boolean;label:string;expectedOnly?:boolean;question?:Question}){
  if(busy)return <div role="status" className="flex items-center gap-3 rounded-xl border border-border bg-muted/20 p-4 text-sm"><Loader2 className="h-5 w-5 animate-spin text-primary"/> Running SQLite in an isolated browser worker…</div>;
  if(!result)return <div className="rounded-xl border border-dashed border-border p-5 text-center"><Terminal className="mx-auto mb-2 h-5 w-5 text-muted-foreground"/><p className="text-sm font-medium">{label}</p><p className="mt-1 text-xs text-muted-foreground">Output, row counts and feedback will appear here.</p></div>;
+ const schemaHint=schemaErrorHint([result.error??'',...(result.checks??[]).filter(c=>!c.passed).map(c=>c.message)],question?questionTables(question.id):undefined);
  return <div className="space-y-3" aria-live="polite">
   {(result.error||result.message)&&<div className={cn('flex items-start gap-2.5 rounded-xl border p-3 text-sm',result.error||result.passed===false?'border-rose-500/25 bg-rose-500/5':result.passed?'border-emerald-500/25 bg-emerald-500/5':'border-border bg-muted/30')}>
     {result.error||result.passed===false?<XCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-500"/>:result.passed?<CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-500"/>:<Terminal className="mt-0.5 h-5 w-5 shrink-0 text-primary"/>}<div className="min-w-0 flex-1"><p className="break-words font-medium">{result.error||result.message}</p><p className="mt-1 text-xs text-muted-foreground">{result.elapsedMs} ms in local engine</p></div></div>}
   {result.checks?.map(check=><div key={check.name} className="flex items-start gap-2 rounded-lg border border-border p-3"><span className={cn('mt-0.5',check.passed?'text-emerald-500':'text-rose-500')}>{check.passed?<CheckCircle2 className="h-4 w-4"/>:<XCircle className="h-4 w-4"/>}</span><div><p className="text-xs font-semibold">{check.name}</p><p className="mt-1 break-words text-xs text-muted-foreground">{check.message}</p></div></div>)}
+  {schemaHint&&<div role="note" className="flex items-start gap-2 rounded-xl border border-amber-500/25 bg-amber-500/5 p-3 text-sm leading-relaxed"><Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-amber-500"/><div><strong>Schema hint: </strong>{schemaHint}</div></div>}
   <div className={cn('grid min-w-0 gap-3',result.actual&&result.expected&&'xl:grid-cols-2')}>
    {result.actual&&<DataTable table={result.actual} title="Your output" limit={100}/>}
    {result.expected&&<DataTable table={result.expected} title={expectedOnly?'Expected sample output':'Expected sample output'} limit={100}/>}
   </div>
  </div>;
 }
-function DatabaseExplorer({expanded=false}:{expanded?:boolean}){
- const [tableName,setTableName]=useState('employees');
+function DatabaseExplorer({expanded=false,questionId}:{expanded?:boolean;questionId?:string}){
+ const required=questionId?questionTables(questionId):undefined;
+ const isPractice=questionId!==undefined;
+ // The keyed Practice explorer remounts on every question change, so selecting
+ // an optional table for one problem cannot leak into the next problem.
+ const [tableName,setTableName]=useState<string|null>(()=>isPractice?(required?.[0]??null):'employees');
  const [showRelationships,setShowRelationships]=useState(expanded);
- const table=TABLES.find(t=>t.name===tableName)||TABLES[0];
- return <div className="space-y-3 rounded-xl border border-border bg-card p-3 sm:p-4">
-   <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="flex items-center gap-2 text-sm font-semibold"><Database className="h-4 w-4 text-primary"/> Practice database</h3><button type="button" onClick={()=>setShowRelationships(v=>!v)} className="text-xs font-medium text-primary hover:underline">{showRelationships?'Hide relationships':'View relationships'}</button></div>
+ const table=TABLES.find(t=>t.name===tableName);
+ const tableButton=(name:string,relevant:boolean)=>(
+  <button type="button" key={name} onClick={()=>setTableName(name)} aria-pressed={tableName===name} aria-label={`Inspect ${name} table`} data-relevant={relevant?'true':'false'} className={cn('flex min-w-0 items-center gap-1.5 rounded-md border px-2.5 py-1.5 font-mono text-xs transition-colors',tableName===name?'border-primary/40 bg-primary/10 font-semibold text-primary':relevant?'border-primary/20 bg-primary/5 text-foreground hover:border-primary/40':'border-transparent bg-muted/50 text-muted-foreground hover:text-foreground')}>
+   {relevant&&<Database aria-hidden className="h-3 w-3 shrink-0 text-primary"/>}{name}{tableName===name&&<Check aria-hidden className="h-3 w-3 shrink-0"/>}
+  </button>
+ );
+ return <section aria-label="Practice database" className="min-w-0 space-y-3 rounded-xl border border-border bg-card p-3 sm:p-4">
+   <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="flex items-center gap-2 text-sm font-semibold"><Database className="h-4 w-4 text-primary"/> Practice database</h3><button type="button" onClick={()=>setShowRelationships(v=>!v)} aria-expanded={showRelationships} className="text-xs font-medium text-primary hover:underline">{showRelationships?'Hide relationships':'View relationships'}</button></div>
+   {isPractice&&<div className="space-y-2 rounded-lg border border-primary/15 bg-primary/5 p-3">
+    <p className="text-xs font-semibold">{required?.length?'Tables for this question':required?'No existing table required':'Choose a practice table'}</p>
+    {required?.length?<><div className="flex flex-wrap gap-1.5" role="group" aria-label="Relevant tables">{required.map(t=>tableButton(t,true))}</div><p className="text-xs leading-relaxed text-muted-foreground">{required.length>1?'Select each relevant table to inspect its columns and records before writing your query.':'The relevant table opens automatically. Inspect its columns and sample records before writing your query.'}</p></>:<p className="text-xs leading-relaxed text-muted-foreground">{required?'This exercise creates its own data or generates rows without reading the sample tables. You can start in the editor below.':'Inspect the table names, columns and records before writing your query.'}</p>}
+   </div>}
    {showRelationships&&<SchemaView/>}
-   <div className="flex gap-1 overflow-x-auto pb-1">{TABLES.map(t=><button type="button" key={t.name} onClick={()=>setTableName(t.name)} aria-pressed={tableName===t.name} className={cn('shrink-0 rounded-md px-2.5 py-1.5 font-mono text-xs',t.name===tableName?'bg-primary/10 font-semibold text-primary':'bg-muted/50 text-muted-foreground hover:text-foreground')}>{t.name}</button>)}</div>
-   <p className="text-xs text-muted-foreground">{table.description}</p>
-   <div className="flex flex-wrap gap-1.5">{table.columns.map((c,i)=><span key={c} className="rounded-md border border-border bg-muted/20 px-2 py-1 font-mono text-[10px]"><span className="font-semibold">{c}</span> <span className="text-muted-foreground">{table.fields[i].split(' ')[0]} {table.fields[i].includes('PRIMARY KEY')?'PK':table.fields[i].includes('REFERENCES')?'FK':''}</span></span>)}</div>
-   <DataTable table={{columns:table.columns,rows:table.rows}} title={table.name} limit={expanded?20:8}/>
- </div>;
+   {isPractice&&<p className="text-[11px] font-medium text-muted-foreground">Other practice tables</p>}
+   <div className="flex flex-wrap gap-1.5" role="group" aria-label={isPractice?'Other practice tables':'All practice tables'}>{TABLES.filter(t=>!required?.includes(t.name)).map(t=>tableButton(t.name,false))}</div>
+   {table&&<div className="min-w-0 space-y-2" aria-label={`Schema for ${table.name}`}>
+    <div className="flex flex-wrap items-center justify-between gap-2"><h4 className="text-sm font-semibold"><span className="text-primary">{table.name}</span> <span className="text-xs font-normal text-muted-foreground">schema</span></h4><span className="text-xs text-muted-foreground">{table.rows.length} sample rows</span></div>
+    <p className="text-xs text-muted-foreground">{table.description}</p>
+    <div className="flex flex-wrap gap-1.5">{table.columns.map((c,i)=><span key={c} className="rounded-md border border-border bg-muted/20 px-2 py-1 font-mono text-[10px]"><span className="font-semibold">{c}</span> <span className="text-muted-foreground">{table.fields[i].split(' ')[0]} {table.fields[i].includes('PRIMARY KEY')?'PK':table.fields[i].includes('REFERENCES')?'FK':''}</span></span>)}</div>
+    <DataTable table={{columns:table.columns,rows:table.rows}} title={table.name} limit={table.rows.length}/>
+   </div>}
+ </section>;
 }
 function Learning({module,progress,markQuiz,onPractice,onNext,toPlayground,busy,onExecute,result}:{module:Module;progress:Progress;markQuiz:(id:string)=>void;onPractice:()=>void;onNext:()=>void;toPlayground:(sql:string)=>void;busy:boolean;onExecute:(request:Request)=>void;result:Response|null}){
  const [answer,setAnswer]=useState<number|null>(null);
@@ -241,14 +261,14 @@ function Academy({uid}:{uid:string}){
       <div className="flex flex-wrap items-start justify-between gap-2"><div><div className="flex flex-wrap items-center gap-2"><span className={cn('rounded-md px-2 py-1 text-[10px] font-semibold',difficultyStyle[question.difficulty])}>{question.difficulty}</span><span className="text-xs text-muted-foreground">Question {nextIndex+1} of {module.questions.length}</span>{solvedSet.has(question.id)&&<span className="flex items-center gap-1 text-xs font-medium text-emerald-500"><CheckCircle2 className="h-4 w-4"/> Accepted</span>}</div><h2 className="mt-2 text-xl font-bold">{question.title}</h2></div><div className="flex gap-1"><Button variant="outline" size="icon" aria-label="Previous question" disabled={busy||nextIndex===0} onClick={()=>pickQuestion(module.questions[nextIndex-1])}><ArrowLeft className="h-4 w-4"/></Button><Button variant="outline" size="icon" aria-label="Next question" disabled={busy||(nextIndex===module.questions.length-1&&MODULES[MODULES.length-1]?.id===module.id)} onClick={nextQuestion}><ArrowRight className="h-4 w-4"/></Button></div></div>
       <p className="text-sm leading-7">{question.prompt}</p>
       <p className="rounded-lg bg-muted/30 p-3 text-xs leading-relaxed text-muted-foreground">{question.verify?'Write a SQL statement or script that makes the requested change. The grader compares database state; each attempt begins fresh.':`Return the requested columns in their stated order. Column aliases do not matter. ${question.ordered?'Row order is checked.':'Row order is ignored; duplicates still matter.'} Equivalent correct queries are accepted.`}</p>
-      <DatabaseExplorer/>
+      <DatabaseExplorer key={question.id} questionId={question.id}/>
       <Editor value={code} onChange={changeCode} onRun={()=>runPractice(false)} busy={busy} label="Write your SQL solution"/>
       <div className="flex flex-wrap gap-2"><Button variant="outline" disabled={busy||!code.trim()} onClick={()=>runPractice(false)} className="gap-2"><Play className="h-4 w-4"/> Run query</Button><Button disabled={busy||!code.trim()} onClick={()=>runPractice(true)} className="gap-2"><CheckCircle2 className="h-4 w-4"/> Check answer</Button><Button variant="ghost" disabled={busy||!code} onClick={()=>setConfirmReset(v=>!v)} className="gap-1 text-muted-foreground"><RotateCcw className="h-4 w-4"/> Clear</Button></div>
       {confirmReset&&<div className="flex flex-wrap items-center gap-2 rounded-lg bg-muted/40 p-3 text-xs"><p className="flex-1">Clear only this question’s draft?</p><Button size="sm" variant="outline" onClick={()=>setConfirmReset(false)}>Cancel</Button><Button size="sm" variant="destructive" onClick={()=>{changeCode('');setConfirmReset(false);}}>Clear draft</Button></div>}
       <div className="flex flex-wrap gap-2 border-t border-border pt-3"><Button size="sm" variant="outline" onClick={()=>setHint(v=>!v)} className="gap-1.5"><Lightbulb className="h-4 w-4 text-amber-500"/>{hint?'Hide hint':'Get hint'}</Button><Button size="sm" variant="outline" disabled={busy} onClick={()=>void run({kind:'expected',question})} className="gap-1.5"><Table2 className="h-4 w-4"/> Expected output</Button><Button size="sm" variant="outline" onClick={()=>solution?setSolution(false):reveal()} className="gap-1.5"><Eye className="h-4 w-4"/>{solution?'Hide solution':'Reveal solution'}</Button></div>
       {hint&&<div className="rounded-xl border border-amber-500/25 bg-amber-500/5 p-3 text-sm"><strong className="text-amber-600 dark:text-amber-300">Hint: </strong>{question.hint}</div>}
       {solution&&<div className="space-y-2 rounded-xl border border-border p-3"><p className="text-xs font-semibold">Reference solution · first solve after viewing is marked assisted</p><SqlCode sql={question.solution}/><p className="text-sm leading-relaxed">{question.explanation}</p><Button size="sm" variant="outline" disabled={busy} onClick={()=>changeCode(question.solution+';')}>Load reference into editor</Button></div>}
-      <Feedback result={result} busy={busy} label="Run or check your answer" expectedOnly={!result?.actual}/>
+      <Feedback result={result} busy={busy} label="Run or check your answer" expectedOnly={!result?.actual} question={question}/>
       {result?.passed&&<div className="flex flex-wrap items-center gap-2 rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-3"><div className="flex-1"><h3 className="text-sm font-semibold">Correct on both datasets</h3><p className="mt-1 text-xs text-muted-foreground">{question.explanation}</p></div><Button disabled={busy||(nextIndex===module.questions.length-1&&MODULES[MODULES.length-1]?.id===module.id)} onClick={nextQuestion}>Next <ArrowRight className="ml-1 h-4 w-4"/></Button></div>}
      </section>
     </>}

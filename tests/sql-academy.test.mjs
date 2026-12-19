@@ -9,15 +9,53 @@ import initSqlJs from 'sql.js';
 
 const temp=await mkdtemp(join(tmpdir(),'preptrack-sql-test-'));
 after(()=>rm(temp,{recursive:true,force:true}));
-for(const name of ['database','curriculum','engine']){
+for(const name of ['database','curriculum','engine','practiceContext']){
  const source=await readFile(new URL(`../src/features/sql-academy/${name}.ts`,import.meta.url),'utf8');
- const out=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText.replace(/from ['"]\.\/(database|curriculum|engine)['"]/g,"from './$1.mjs'");
+ const out=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText.replace(/from ['"]\.\/(database|curriculum|engine|practiceContext)['"]/g,"from './$1.mjs'");
  await writeFile(join(temp,name+'.mjs'),out);
 }
 const {MODULES,ALL_QUESTIONS,QUESTION_COUNT}=await import(pathToFileURL(join(temp,'curriculum.mjs')).href);
 const {handleRequest,compare}=await import(pathToFileURL(join(temp,'engine.mjs')).href);
+const {TABLES}=await import(pathToFileURL(join(temp,'database.mjs')).href);
+const {QUESTION_TABLE_CONTEXT,questionTables,schemaErrorHint}=await import(pathToFileURL(join(temp,'practiceContext.mjs')).href);
 const SQL=await initSqlJs();
 
+test('Every question has an accurate curated schema context, including joins, metadata and table-free tasks',()=>{
+ assert.equal(QUESTION_TABLE_CONTEXT.size,QUESTION_COUNT);
+ const known=new Set(TABLES.map(t=>t.name));
+ for(const {question} of ALL_QUESTIONS){
+  const actual=questionTables(question.id);
+  assert.ok(actual,question.id+' has no table context');
+  const referenced=[...new Set((question.solution+' '+(question.verify??'')).toLowerCase().match(/[a-z_][a-z0-9_]*/g).filter(word=>known.has(word)))];
+  assert.deepEqual(actual,referenced,question.id+' context differs from reference SQL');
+ }
+ assert.deepEqual(questionTables('s3'),['departments']);
+ assert.deepEqual(questionTables('j7'),['assignments','employees','projects']);
+ assert.deepEqual(questionTables('i3'),['customers','orders','order_items']);
+ assert.deepEqual(questionTables('sc4'),['employees']);
+ for(const id of ['cte4','cte8','sc3','sc8'])assert.deepEqual(questionTables(id),[]);
+ assert.equal(questionTables('nonexistent-question'),undefined);
+});
+test('Department list uses the displayed department columns, not the employee table',()=>{
+ const question=ALL_QUESTIONS.find(x=>x.question.id==='s3').question;
+ const table=TABLES.find(t=>t.name===questionTables(question.id)[0]);
+ assert.deepEqual(table.columns,['id','name','location']);
+ assert.equal(table.rows.length,5);
+ const wrong=handleRequest(SQL,{kind:'check',question,sql:'SELECT name,location FROM employees;'});
+ assert.equal(wrong.passed,false);
+ assert.match(wrong.checks[0].message,/no such column: location/i);
+ assert.match(schemaErrorHint(wrong.checks.map(c=>c.message),questionTables(question.id)),/location exists in departments/);
+ const right=handleRequest(SQL,{kind:'check',question,sql:'SELECT name, location FROM departments;'});
+ assert.equal(right.passed,true);
+ assert.deepEqual(right.actual.columns,['name','location']);
+ assert.deepEqual(right.actual.rows,table.rows.map(row=>[row[1],row[2]]));
+});
+test('Schema diagnostics guide aliases and missing tables without revealing SQL solutions',()=>{
+ assert.match(schemaErrorHint(['no such column: d.location'],['departments']),/location exists in departments/);
+ assert.match(schemaErrorHint(['no such column: wrong_column'],['products']),/Inspect the available columns in products/);
+ assert.match(schemaErrorHint(['no such table: employee'],['employees']),/Inspect employees/);
+ assert.equal(schemaErrorHint(['near "FROM": syntax error'],['employees']),undefined);
+});
 test('Every curriculum reference query passes on both real SQLite datasets',()=>{
  assert.equal(QUESTION_COUNT,ALL_QUESTIONS.length);
  assert.equal(new Set(ALL_QUESTIONS.map(item=>item.question.id)).size,QUESTION_COUNT);
