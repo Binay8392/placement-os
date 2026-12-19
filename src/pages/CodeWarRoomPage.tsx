@@ -31,6 +31,8 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { WarRoomEditor } from '@/components/code-war-room/WarRoomEditor';
+import { buildCppSource, cppStarter, makeCppPlan, parseCppOutput } from '@/lib/code-war-room/cppHarness';
+import { compileCpp, executeCpp } from '@/lib/code-war-room/cppRunner';
 
 const difficultyStyles: Record<CodeWarRoomDifficulty, string> = {
   Easy: 'border-success/30 bg-success/10 text-success',
@@ -49,7 +51,7 @@ const CODE_EDITOR_LANGUAGES: Array<{
   { id: 'typescript', label: 'TypeScript', runnable: false },
   { id: 'python', label: 'Python', runnable: false },
   { id: 'java', label: 'Java', runnable: false },
-  { id: 'cpp', label: 'C++', runnable: false },
+  { id: 'cpp', label: 'C++ (17)', runnable: true },
   { id: 'c', label: 'C', runnable: false },
 ];
 
@@ -421,6 +423,43 @@ const compareResult = (
   return { status: passed ? 'passed' : 'failed', actual: formatValue(result) };
 };
 
+// C++ compares the actual return value, not unchanged input arguments. Only
+// void functions on explicitly in-place practice problems may use mutated data.
+const CPP_IN_PLACE = new Set([
+  'arrays-rotate-array', 'arrays-move-zeroes', 'arrays-merge-sorted-arrays',
+  'strings-reverse-string', 'matrix-rotate-matrix', 'matrix-set-matrix-zeroes',
+  'matrix-game-of-life', 'searching-sorting-sort-colors',
+  'searching-sorting-bubble-sort', 'searching-sorting-selection-sort',
+  'searching-sorting-insertion-sort', 'searching-sorting-merge-sort',
+  'searching-sorting-quick-sort', 'searching-sorting-heap-sort',
+  'searching-sorting-counting-sort', 'searching-sorting-radix-sort',
+]);
+
+function compareCppResult(problemId: string, expected: ExpectedPattern, payload: ReturnType<typeof parseCppOutput>, input: ParsedAssignments) {
+  const { result, argsAfter, returnedVoid } = payload;
+  if (expected.kind === 'exact') {
+    const actual = returnedVoid && CPP_IN_PLACE.has(problemId) ? argsAfter[0] : result;
+    return { status: (!returnedVoid || CPP_IN_PLACE.has(problemId)) && expected.values.some(value => valuesEqual(value, actual)) ? 'passed' : 'failed', actual: formatValue(actual) } as const;
+  }
+  if (expected.kind === 'prefix') {
+    const first = argsAfter[0];
+    const passed = !returnedVoid && valuesEqual(result, expected.length) && Array.isArray(first) &&
+      first.length >= expected.length && valuesEqual(first.slice(0, expected.length), expected.prefix);
+    return { status: passed ? 'passed' : 'failed', actual: formatValue({ length: result, prefix: Array.isArray(first) ? first.slice(0, expected.length) : first }) } as const;
+  }
+  if (expected.kind === 'assignments' && returnedVoid) {
+    const actual = Object.fromEntries(input.names.map((name, index) => [name, argsAfter[index]]));
+    return compareResult(expected, actual, argsAfter);
+  }
+  return compareResult(expected, result, []);
+}
+
+function cppCaseError(testCase: CodeWarRoomTestCase, error: string, durationMs = 0): CaseRunResult {
+  return { id: testCase.id, name: testCase.name, visibility: testCase.visibility,
+    status: 'error', input: testCase.input, expected: testCase.output, actual: 'Execution error',
+    durationMs, error, logs: [] };
+}
+
 const extractRunnableName = (code: string, fallback: string) => {
   const functionMatch = code.match(/function\s+([A-Za-z_$][\w$]*)\s*\(/);
   if (functionMatch) return functionMatch[1];
@@ -592,8 +631,8 @@ function TestCaseBlock({ cases }: { cases: CodeWarRoomTestCase[] }) {
   ))}</div>;
 }
 
-function RunResultsPanel({ summary, running, runScope, progress, stale }: {
-  summary: RunSummary | null; running: boolean; runScope: RunScope; progress: { completed: number; total: number }; stale: boolean;
+function RunResultsPanel({ summary, running, runScope, progress, stale, compiling }: {
+  summary: RunSummary | null; running: boolean; runScope: RunScope; progress: { completed: number; total: number }; stale: boolean; compiling: boolean;
 }) {
   const accepted = Boolean(summary && summary.total > 0 && summary.passed === summary.total && !summary.review && !summary.errors && !summary.failed);
   const hasReview = Boolean(summary && summary.review > 0 && !summary.failed && !summary.errors);
@@ -601,11 +640,11 @@ function RunResultsPanel({ summary, running, runScope, progress, stale }: {
     <section aria-label="Test results console" className="min-w-0 overflow-hidden rounded-xl border border-border bg-card shadow-sm">
       <div className="flex items-center justify-between gap-2 border-b border-border bg-muted/40 px-4 py-3">
         <h3 className="flex items-center gap-2 text-sm font-semibold"><TerminalSquare className="h-4 w-4 text-primary" /> Test results</h3>
-        <span className="text-xs text-muted-foreground">{running ? 'Running' : summary ? (summary.scope === 'submit' ? 'All tests' : 'Public tests') : 'Ready'}</span>
+        <span className="text-xs text-muted-foreground">{running ? (compiling ? 'Compiling' : 'Running') : summary ? (summary.scope === 'submit' ? 'All tests' : 'Public tests') : 'Ready'}</span>
       </div>
       {running ? (
         <div role="status" className="space-y-3 p-4">
-          <p className="flex items-center gap-2 text-sm font-medium"><Loader2 className="h-4 w-4 animate-spin text-primary" /> {runScope === 'submit' ? 'Checking all practice tests…' : 'Running public tests…'}</p>
+          <p className="flex items-center gap-2 text-sm font-medium"><Loader2 className="h-4 w-4 animate-spin text-primary" /> {compiling ? 'Loading C++ compiler and compiling your solution…' : runScope === 'submit' ? 'Checking all practice tests…' : 'Running public tests…'}</p>
           <div className="h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label="Test progress" aria-valuemin={0} aria-valuemax={Math.max(progress.total, 1)} aria-valuenow={progress.completed}>
             <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${progress.total ? (progress.completed / progress.total) * 100 : 0}%` }} />
           </div>
@@ -666,6 +705,7 @@ export default function CodeWarRoomPage() {
   const [selectedLanguage, setSelectedLanguage] = useState<CodeEditorLanguage>('javascript');
   const [revealPrivate, setRevealPrivate] = useState(false);
   const [isRunning, setIsRunning] = useState(false);
+  const [compiling, setCompiling] = useState(false);
   const [runSummary, setRunSummary] = useState<RunSummary | null>(null);
   const [lastRunCode, setLastRunCode] = useState('');
   const [runScope, setRunScope] = useState<RunScope>('public');
@@ -692,10 +732,30 @@ export default function CodeWarRoomPage() {
   const selectedProblem = CODE_WAR_ROOM_PROBLEMS.find(problem => problem.id === selectedId) || CODE_WAR_ROOM_PROBLEMS[0];
   const selectedIndex = CODE_WAR_ROOM_PROBLEMS.findIndex(problem => problem.id === selectedProblem.id);
   const languageConfig = CODE_EDITOR_LANGUAGES.find(language => language.id === selectedLanguage) || CODE_EDITOR_LANGUAGES[0];
-  const currentStarterCode = buildLanguageStarterCode(selectedProblem, selectedLanguage);
+  const cppConfig = useMemo(() => {
+    if (selectedLanguage !== 'cpp') return null;
+    try {
+      const tests = [...selectedProblem.publicTestCases, ...selectedProblem.privateTestCases];
+      const parsed = tests.map(test => parseAssignments(test.input));
+      if (parsed.some(test => !valuesEqual(test.names, selectedProblem.parameters))) throw new Error('The cases need a problem-specific C++ adapter.');
+      const plan = makeCppPlan(selectedProblem.functionName, selectedProblem.parameters, parsed.map(test => test.args));
+      const expectedValues = tests.flatMap(test => {
+        const pattern = parseExpected(test.output);
+        if (pattern.kind === 'exact') return pattern.values.slice(0, 1);
+        if (pattern.kind === 'prefix') return [pattern.length];
+        if (pattern.kind === 'node-value') return [pattern.value];
+        if (pattern.kind === 'solutions') return [pattern.count];
+        return [];
+      });
+      return { plan, starter: cppStarter(plan, expectedValues), error: null };
+    } catch (error) {
+      return { plan: null, starter: null, error: error instanceof Error ? error.message : 'Unsupported test data.' };
+    }
+  }, [selectedProblem, selectedLanguage]);
+  const currentStarterCode = cppConfig?.starter ?? buildLanguageStarterCode(selectedProblem, selectedLanguage);
   const draftKey = `${selectedProblem.id}:${selectedLanguage}`;
   const code = drafts[draftKey] ?? currentStarterCode;
-  const canRunSelectedLanguage = languageConfig.runnable;
+  const canRunSelectedLanguage = languageConfig.runnable && (selectedLanguage !== 'cpp' || !!cppConfig?.plan);
   const difficultyCounts = useMemo(() => CODE_WAR_ROOM_PROBLEMS.reduce((counts, problem) => {
     counts[problem.difficulty] += 1;
     return counts;
@@ -739,9 +799,44 @@ export default function CodeWarRoomPage() {
       const started = performance.now();
       const runnableName = extractRunnableName(code, selectedProblem.functionName);
       const results: CaseRunResult[] = [];
-      for (const testCase of cases) {
-        results.push(await executeCase(code, runnableName, testCase));
+      if (selectedLanguage === 'cpp' && cppConfig?.plan) {
+        const indexes = cases.map((_, index) => index);
+        let compiled: Awaited<ReturnType<typeof compileCpp>> | null = null;
+        setCompiling(true);
+        try {
+          compiled = await compileCpp(buildCppSource(code, cppConfig.plan, indexes));
+          if (!compiled.module) {
+            const diagnostics = compiled.diagnostics || 'Compilation failed without diagnostics.';
+            results.push(...cases.map(testCase => cppCaseError(testCase, diagnostics)));
+          }
+        } catch (error) {
+          results.push(...cases.map(testCase => cppCaseError(testCase, error instanceof Error ? error.message : String(error))));
+        } finally { setCompiling(false); }
+        if (compiled?.module) {
+          for (let index = 0; index < cases.length; index++) {
+            const testCase = cases[index];
+            try {
+              const run = await executeCpp(compiled.module, index);
+              if (run.error) {
+                results.push(cppCaseError(testCase, [run.error, run.stderr, run.stdout.slice(0, 4000)].filter(Boolean).join('\n'), run.durationMs));
+              } else {
+                const payload = parseCppOutput(run.stdout);
+                const verdict = compareCppResult(selectedProblem.id, parseExpected(testCase.output), payload, parseAssignments(testCase.input));
+                results.push({ ...cppCaseError(testCase, '', run.durationMs), ...verdict, error: undefined,
+                  logs: [...payload.logs, ...(run.stderr ? [run.stderr] : []), ...(compiled.diagnostics.trim() ? [compiled.diagnostics] : [])] });
+              }
+            } catch (error) {
+              results.push(cppCaseError(testCase, error instanceof Error ? error.message : String(error)));
+            }
+            setProgress({ completed: results.length, total: cases.length });
+          }
+        }
         setProgress({ completed: results.length, total: cases.length });
+      } else {
+        for (const testCase of cases) {
+          results.push(await executeCase(code, runnableName, testCase));
+          setProgress({ completed: results.length, total: cases.length });
+        }
       }
       const summary = {
         scope, total: results.length, passed: results.filter(result => result.status === 'passed').length,
@@ -756,6 +851,7 @@ export default function CodeWarRoomPage() {
     } finally {
       running.current = false;
       setIsRunning(false);
+      setCompiling(false);
     }
   }
 
@@ -904,9 +1000,10 @@ export default function CodeWarRoomPage() {
                 </div>
                 <span className="text-[11px] text-muted-foreground">{canRunSelectedLanguage ? 'Ctrl / ⌘ + Enter to run' : 'Template only'}</span>
               </div>
-              {!canRunSelectedLanguage && <div className="mt-3 flex items-start gap-2 rounded-xl border border-warning/30 bg-warning/10 p-3 text-xs leading-relaxed text-foreground"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-warning" /><p>{languageConfig.label} is available for editing; the War Room browser runner currently executes JavaScript only. Choose JavaScript to run or submit.</p></div>}
+              {!canRunSelectedLanguage && <div className="mt-3 flex items-start gap-2 rounded-xl border border-warning/30 bg-warning/10 p-3 text-xs leading-relaxed text-foreground"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-warning" /><p>{selectedLanguage === 'cpp' ? `C++ needs a custom adapter for this problem: ${cppConfig?.error || 'unsupported test data'} Choose another problem or JavaScript.` : `${languageConfig.label} is currently editing-only. Choose JavaScript or C++ to run or submit supported problems.`}</p></div>}
+              {selectedLanguage === 'cpp' && canRunSelectedLanguage && <p className="mt-3 text-xs leading-relaxed text-muted-foreground">C++17 runs locally using Clang/WebAssembly. Keep the Solution class and provided function name; the test harness supplies arguments automatically. No main() needed. The first run downloads the compiler (about 90 MB uncompressed); later runs use the browser cache. Tree and linked-list examples use the displayed array representation.</p>}
             </div>
-            <RunResultsPanel summary={runSummary} running={isRunning} runScope={runScope} progress={progress} stale={!!runSummary && lastRunCode !== code} />
+            <RunResultsPanel summary={runSummary} compiling={compiling} running={isRunning} runScope={runScope} progress={progress} stale={!!runSummary && lastRunCode !== code} />
           </section>
         </div>
       </div>
