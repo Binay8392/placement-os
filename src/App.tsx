@@ -38,6 +38,7 @@ const VerifyEmailPage = lazy(() => import("@/pages/VerifyEmailPage"));
 const TaskTrackerPage = lazy(() => import("@/pages/TaskTrackerPage"));
 const LeetCodePage = lazy(() => import("@/pages/LeetCodePage"));
 const CodeWarRoomPage = lazy(() => import("@/pages/CodeWarRoomPage"));
+const SQLAcademyPage = lazy(() => import("@/pages/SQLAcademyPage"));
 const CompanyReadinessPage = lazy(() => import("@/pages/CompanyReadinessPage"));
 const CompanyTaskGeneratorPage = lazy(() => import("@/pages/CompanyTaskGeneratorPage"));
 const CompanyDashboardPage = lazy(() => import("@/pages/CompanyDashboardPage"));
@@ -116,6 +117,7 @@ function AppContent() {
           <Route path="/tasks" element={<FirebaseProtectedRoute><TaskTrackerPage /></FirebaseProtectedRoute>} />
           <Route path="/leetcode" element={<FirebaseProtectedRoute><LeetCodePage /></FirebaseProtectedRoute>} />
           <Route path="/code-war-room" element={<FirebaseProtectedRoute><CodeWarRoomPage /></FirebaseProtectedRoute>} />
+          <Route path="/sql-academy" element={<FirebaseProtectedRoute><SQLAcademyPage /></FirebaseProtectedRoute>} />
           <Route path="/company-readiness" element={<FirebaseProtectedRoute><CompanyReadinessPage /></FirebaseProtectedRoute>} />
           <Route path="/company-tasks" element={<FirebaseProtectedRoute><CompanyTaskGeneratorPage /></FirebaseProtectedRoute>} />
           <Route path="/company/:companyId" element={<FirebaseProtectedRoute><CompanyDashboardPage /></FirebaseProtectedRoute>} />
