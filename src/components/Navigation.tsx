@@ -1,14 +1,16 @@
 import {
   ChevronRight,
+  Heart,
   LogOut,
   MoreHorizontal,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from 'lucide-react';
 import { NavLink as RouterNavLink, useLocation } from 'react-router-dom';
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
 import { useFirebaseAuth } from '@/hooks/useFirebaseAuth';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import {
   Drawer,
   DrawerContent,
@@ -61,19 +63,64 @@ function SidebarNavItem({ item }: { item: ProductNavItem }) {
   );
 }
 
-export function DesktopSidebar() {
+export function DesktopSidebarToggle({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
+  const label = collapsed ? 'Show sidebar' : 'Hide sidebar';
+  const Icon = collapsed ? PanelLeftOpen : PanelLeftClose;
+
+  return (
+    <Button
+      id={collapsed ? 'show-desktop-sidebar' : 'hide-desktop-sidebar'}
+      type="button"
+      variant="ghost"
+      size="icon"
+      aria-label={label}
+      aria-expanded={!collapsed}
+      aria-controls="desktop-sidebar"
+      title={label}
+      onClick={onToggle}
+      className="hidden h-9 w-9 shrink-0 rounded-full border border-border/70 bg-muted/50 text-muted-foreground hover:bg-primary/10 hover:text-primary md:inline-flex"
+    >
+      <Icon className="h-[18px] w-[18px]" strokeWidth={1.8} />
+    </Button>
+  );
+}
+
+export function SupportPrepTrackLink({ compact = false }: { compact?: boolean }) {
+  return (
+    <RouterNavLink
+      to="/support-us"
+      aria-label="Support PrepTrack"
+      title="Support PrepTrack"
+      className={({ isActive }) => cn(
+        'items-center gap-2 rounded-lg border border-primary/20 bg-primary/5 font-medium text-primary transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        compact ? 'hidden h-9 shrink-0 justify-center px-2.5 text-xs md:inline-flex' : 'mb-3 flex px-3 py-2.5 text-sm',
+        isActive && 'bg-primary/10 ring-1 ring-primary/30',
+      )}
+    >
+      <Heart className="h-[18px] w-[18px] shrink-0" strokeWidth={1.9} />
+      <span className={compact ? 'hidden lg:inline' : 'flex-1'}>Support PrepTrack</span>
+      {!compact && <ChevronRight className="h-4 w-4 shrink-0" />}
+    </RouterNavLink>
+  );
+}
+
+export function DesktopSidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
   const { user, signOut } = useFirebaseAuth();
 
   return (
-    <aside className="fixed inset-y-0 left-0 z-50 hidden w-[272px] flex-col border-r border-border/70 bg-sidebar/95 backdrop-blur-xl md:flex">
-      <div className="flex h-16 items-center border-b border-border/70 px-5">
+    <aside
+      id="desktop-sidebar"
+      className={cn(
+        'fixed inset-y-0 left-0 z-50 hidden w-[272px] flex-col border-r border-border/70 bg-sidebar/95 backdrop-blur-xl',
+        !collapsed && 'md:flex',
+      )}
+    >
+      <div className="flex h-16 shrink-0 items-center gap-2 border-b border-border/70 px-5">
         <Logo size="md" className="min-w-0 flex-1" />
-        <Badge variant="secondary" className="ml-2 px-2 py-0.5 text-[9px] font-bold tracking-[0.15em]">
-          OS
-        </Badge>
+        <DesktopSidebarToggle collapsed={false} onToggle={onToggle} />
       </div>
 
-      <nav className="no-scrollbar flex-1 overflow-y-auto px-4 py-5" aria-label="Primary navigation">
+      <nav className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-4 py-5" aria-label="Primary navigation">
         <div className="space-y-6">
           {NAVIGATION_SECTIONS.map((section) => (
             <section key={section.label}>
@@ -88,7 +135,8 @@ export function DesktopSidebar() {
         </div>
       </nav>
 
-      <div className="border-t border-border/70 p-4">
+      <div className="shrink-0 border-t border-border/70 p-4">
+        <SupportPrepTrackLink />
         <RouterNavLink
           to="/profile"
           className="group mb-2 flex items-center gap-3 rounded-xl border border-border/70 bg-card/60 p-3 transition-colors hover:bg-muted/60"
