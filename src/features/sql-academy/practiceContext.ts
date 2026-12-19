@@ -58,3 +58,28 @@ export function schemaErrorHint(messages:readonly string[], relevant:readonly st
  }
  return undefined;
 }
+
+// Skip comments, quoted identifiers, and blob literals. Inspect SQL string
+// values only, not the case of keywords or identifiers.
+function textLiterals(sql:string):string[]{
+ const tokens=sql.matchAll(/--[^\n]*(?:\n|$)|\/\*[\s\S]*?(?:\*\/|$)|"(?:[^"]|"")*"|\x60(?:[^\x60]|\x60\x60)*\x60|\[[^\]]*\]|\b[xX]'(?:[^']|'')*'|'(?:[^']|'')*'/g);
+ return [...tokens].map(m=>m[0]).filter(token=>token.startsWith("'")).map(token=>token.slice(1,-1).replace(/''/g,"'"));
+}
+
+export function textCaseHint(sql:string,reference:string,relevant:readonly string[]=[]):string|undefined{
+ const expected=new Set(textLiterals(reference));
+ const entered=new Set(textLiterals(sql));
+ for(const value of entered){
+  if(expected.has(value)||!/^[\x20-\x7E]+$/.test(value))continue;
+  for(const table of TABLES.filter(t=>relevant.includes(t.name))){
+   for(const row of table.rows){
+    for(const [column,stored] of row.entries()){
+     if(typeof stored==='string'&&expected.has(stored)&&value!==stored&&value.toLowerCase()===stored.toLowerCase()){
+      return "Possible capitalization mismatch: you entered "+JSON.stringify(value)+", but "+table.name+"."+table.columns[column]+" contains "+JSON.stringify(stored)+". SQLite text comparisons are case-sensitive by default. Match the stored spelling, or use LOWER(column) with lowercase values or COLLATE NOCASE on the column for ASCII case-insensitive filters.";
+     }
+    }
+   }
+  }
+ }
+ return undefined;
+}

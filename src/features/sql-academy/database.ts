@@ -12,7 +12,137 @@ export const TABLES: TableDefinition[] = [
 ];
 const quote = (value:Cell) => value===null?'NULL':typeof value==='number'?String(value):"'" + value.replace(/'/g,"''") + "'";
 const extraKeys:Record<string,string>={order_items:', PRIMARY KEY(order_id, product_id)',assignments:', PRIMARY KEY(employee_id, project_id)'};
+
+// The displayed sample and the original changed dataset remain stable. Each
+// additional case is a reproducible, constraint-valid version of the same
+// schema. Most tables vary together so cross-table questions test real joins.
+export const SQL_TEST_CASES = [
+ 'Sample database', 'Changed dataset', 'Threshold boundaries', 'Repeated names',
+ 'Missing bonuses', 'Zero salaries and prices', 'Salary ties', 'Empty departments',
+ 'Unassigned employees', 'Manager hierarchy', 'City membership', 'Nonmatching cities',
+ 'Duplicate cities', 'Different category sizes', 'Price tiers', 'Historical line prices',
+ 'Order status mix', 'Date boundaries', 'Repeated purchase dates', 'Customers without orders',
+ 'Projects without assignments', 'Small groups', 'Uneven order quantities', 'Orders without items',
+ 'No completed orders',
+] as const;
+export const SQL_TEST_CASE_COUNT = SQL_TEST_CASES.length;
+const cities=['Kolkata','Pune','Mumbai','Bengaluru','Delhi','Chennai','Jaipur'];
+const names=['Aarav','anika','Riya','Kabir','Meera','Dev','Asha','Neel','Arjun','Sara','Zoya','Isha','Aman','Nia',"O'Neil"];
+const salaries=[0,42000,49999,50000,55000,59999,60000,60001,64999,65000,69999,70000,79999,80000,80001,90000,120000];
+const prices=[0,40,120,350,499,500,900,1499,1500,1501,1999,2000,2001,2200,3200];
+const bonuses=[null,0,1000,2500,5000,8000,12000];
+const hireDates=['2021-12-31','2022-01-01','2022-09-05','2023-06-01','2024-02-29','2024-11-15','2025-01-01','2025-06-30'];
+const orderDates=['2024-12-31','2025-01-01','2025-01-31','2025-02-01','2025-02-14','2025-02-28','2025-03-01','2025-03-31','2025-04-01'];
+const categories=['Electronics','Stationery','Accessories'];
+const statuses=['completed','pending','cancelled'];
+
+// Use a small deterministic integer mixer, not Math.random(): the reference
+// and learner must always see identical records for the same case.
+function pick<T>(values:readonly T[],variant:number,index:number,salt:number):T {
+ let h=Math.imul(variant+17,0x45d9f3b)^Math.imul(index+31,0x119de1f3)^Math.imul(salt+7,0x27d4eb2d);
+ h=Math.imul(h^(h>>>16),0x45d9f3b);
+ return values[(h>>>0)%values.length];
+}
+
+function expandedRows(table:TableDefinition,variant:number):Cell[][] {
+ const rows=table.rows.map(r=>[...r]);
+ const extra=1+(variant%3);
+ switch(table.name){
+  case 'departments':
+   rows.forEach((r,i)=>{r[2]=pick(cities,variant,i,1);});
+   rows.push([6,'Support',pick(cities,variant,6,1)]);
+   if(variant%2===0)rows.push([7,'Operations',pick(cities,variant,7,1)]);
+   return rows;
+  case 'employees': {
+   for(let i=0;i<extra;i++)rows.push([11+i,'New hire',3,61000,'2025-06-12',4,null]);
+   rows.forEach((r,i)=>{
+    const id=Number(r[0]);
+    r[1]=pick(names,variant,i,2);
+    r[2]=i<2?1:i===2?2:pick([1,2,3,4,5,6,null],variant,i,3);
+    r[3]=pick(salaries,variant,i,4);
+    r[4]=pick(hireDates,variant,i,5);
+    // Parent IDs are lower than the child ID, so cycles cannot be generated.
+    r[5]=id===1||variant===8||i%4===0?null:1+(pick([0,1,2,3,4,5,6],variant,i,6)%(id-1));
+    r[6]=pick(bonuses,variant,i,7);
+    if(variant===3&&i<3)r[1]='Aarav';
+    if(variant===4&&i%2===0)r[6]=null;
+    if(variant===5&&r[2]===2)r[3]=0;
+    if(variant===6&&r[2]===1)r[3]=65000;
+    if(variant===7&&r[2]===6)r[2]=null;
+    if(variant===8&&i>2)r[2]=null;
+    if(variant===9&&id>1)r[5]=id-1;
+   });
+   // Exact inclusive/exclusive boundaries and a known zero bonus.
+   if(variant===2){[50000,60000,65000,70000,80000,60001].forEach((salary,i)=>{rows[i][3]=salary;});rows[0][6]=0;}
+   return rows;
+  }
+  case 'customers': {
+   for(let i=0;i<extra;i++)rows.push([7+i,'New customer','Pune','2025-03-01']);
+   rows.forEach((r,i)=>{
+    r[1]=pick(names,variant,i,8);
+    r[2]=variant===11?pick(cities.slice(2),variant,i,9):pick(cities,variant,i,9);
+    if(variant===12&&i<4)r[2]='Kolkata';
+    if(variant===10&&i<2)r[2]=i===0?'Kolkata':'Pune';
+    r[3]=pick(['2023-12-31','2024-01-01','2024-02-29','2024-07-01','2025-01-05'],variant,i,10);
+   });
+   return rows;
+  }
+  case 'products': {
+   for(let i=0;i<extra;i++)rows.push([8+i,['Desk Lamp','USB Hub','Travel Bag'][i],'Electronics',1750]);
+   rows.forEach((r,i)=>{
+    r[2]=variant===13?pick(['Stationery','Accessories'],variant,i,11):pick(categories,variant,i,11);
+    r[3]=pick(prices,variant,i,12);
+    if(variant===5&&i<3)r[3]=0;
+    if(variant===14&&i<6)r[3]=[499,500,1500,1999,2000,2001][i];
+   });
+   return rows;
+  }
+  case 'orders': {
+   for(let i=0;i<extra;i++)rows.push([110+i,7+i,'2025-03-28','completed']);
+   rows.forEach((r,i)=>{
+    // Leave the newest customer with no orders in the unmatched-customer case.
+    const customerCount=6+extra-(variant===19?1:0);
+    r[1]=1+(pick([0,1,2,3,4,5,6,7,8],variant,i,13)%customerCount);
+    r[2]=pick(orderDates,variant,i,14);
+    r[3]=variant===24?pick(['pending','cancelled'],variant,i,15):pick(statuses,variant,i,15);
+    if(variant===16&&i<3)r[3]=statuses[i];
+    if(variant===17&&i<4)r[2]=['2025-01-31','2025-02-01','2025-02-28','2025-03-01'][i];
+    if(variant===18&&i<3){r[1]=1;r[2]='2025-02-01';r[3]='completed';}
+   });
+   return rows;
+  }
+  case 'order_items': {
+   // Product 7 is deliberately never ordered: the DELETE exercise relies on
+   // that invariant. Line prices need not equal current catalogue prices.
+   for(let i=0;i<extra;i++){rows.push([110+i,8+i,2,1750]);rows.push([110+i,2,1,900]);}
+   const lines=variant===23?rows.filter(r=>Number(r[0])<103):rows.filter((_,i)=>i<2||variant%4!==0||i%3!==0);
+   lines.forEach((r,i)=>{
+    r[2]=pick(variant===22?[1,2,10,25]:[1,2,3,4,5,10],variant,i,16);
+    r[3]=pick(prices,variant,i,17);
+    if(variant===15&&i<3)r[3]=[0,500,2000][i];
+   });
+   return lines;
+  }
+  case 'projects':
+   rows.push([6,'Migration',6]);
+   if(variant%2===0)rows.push([7,'Testing',7]);
+   rows.forEach((r,i)=>{if(i<5)r[2]=pick([1,2,3,4,5,6],variant,i,18);});
+   return rows;
+  case 'assignments': {
+   for(let i=0;i<extra;i++)rows.push([11+i,variant===20?1:6,14]);
+   // Keep (2,2) present for the targeted DELETE exercise.
+   const links=rows.filter((r,i)=>(r[0]===2&&r[1]===2)||variant%3!==0||i%2===0);
+   links.forEach((r,i)=>{r[2]=pick([0,1,5,10,20,30,40,60],variant,i,19);});
+   if(variant===20)return links.filter(r=>Number(r[1])<=2);
+   return links;
+  }
+  default:return rows;
+ }
+}
+
 export function tableRows(table:TableDefinition, variant=0):Cell[][] {
+  if(!Number.isInteger(variant)||variant<0||variant>=SQL_TEST_CASE_COUNT)throw new Error('Unknown SQL test case.');
+  if(variant>=2)return expandedRows(table,variant);
   const rows=table.rows.map(r=>[...r]);
   if(!variant)return rows;
   switch(table.name){

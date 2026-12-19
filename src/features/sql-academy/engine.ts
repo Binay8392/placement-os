@@ -1,12 +1,14 @@
 import type { Database, SqlJsStatic, SqlValue } from 'sql.js';
-import { seedSql } from './database';
+import { seedSql, SQL_TEST_CASES, SQL_TEST_CASE_COUNT } from './database';
 import type { Question } from './curriculum';
+import { questionTables, textCaseHint } from './practiceContext';
 
 export type OutputCell=string|number|null;
 export type ResultTable={columns:string[];rows:OutputCell[][]};
 export type Check={name:string;passed:boolean;message:string};
 export type Request={kind:'run';sql:string;question?:Question}|{kind:'check';sql:string;question:Question}|{kind:'expected';question:Question};
-export interface Response {actual?:ResultTable;expected?:ResultTable;checks?:Check[];elapsedMs:number;message?:string;error?:string;passed?:boolean;}
+export type CheckProgress={kind:'progress';completed:number;total:number};
+export interface Response {actual?:ResultTable;expected?:ResultTable;checks?:Check[];elapsedMs:number;message?:string;error?:string;passed?:boolean;caseHint?:string;}
 const MAX_ROWS=500;
 const MAX_QUERY=20000;
 const MAX_CHARS=120000;
@@ -79,7 +81,7 @@ function execute(SQL:SqlJsStatic,sql:string,variant:number,question?:Question){
    return {table:output};
  }finally{db.close();}
 }
-export function handleRequest(SQL:SqlJsStatic,request:Request):Response{
+export function handleRequest(SQL:SqlJsStatic,request:Request,onProgress?:(progress:CheckProgress)=>void):Response{
  const start=performance.now();
  try{
   if(request.kind==='expected'){
@@ -90,8 +92,7 @@ export function handleRequest(SQL:SqlJsStatic,request:Request):Response{
     return {actual,elapsedMs:Math.round(performance.now()-start),message:actual.columns.length?`${actual.rows.length} rows returned.`:'Statement completed. Add SELECT to inspect results; each run starts fresh.'};
   }
   const checks:Check[]=[];let actual:ResultTable|undefined,expected:ResultTable|undefined;
-  for(const variant of [0,1]){
-    const name=variant===0?'Sample database':'Changed dataset';
+  for(const [variant,name] of SQL_TEST_CASES.entries()){
     try{
       const want=execute(SQL,request.question.solution,variant,request.question);
       if(variant===0)expected=want.table;
@@ -103,8 +104,14 @@ export function handleRequest(SQL:SqlJsStatic,request:Request):Response{
       }
       checks.push({...checked,name});
     }catch(error){checks.push({name,passed:false,message:error instanceof Error?error.message:String(error)});}
+    onProgress?.({kind:'progress',completed:checks.length,total:SQL_TEST_CASE_COUNT});
   }
-  const passed=checks.every(c=>c.passed);
-  return {actual,expected,checks,passed,elapsedMs:Math.round(performance.now()-start),message:passed?'Accepted on both datasets.':'Not accepted yet. Review the feedback and try again.'};
+  const passedCount=checks.filter(c=>c.passed).length;
+  const passed=passedCount===SQL_TEST_CASE_COUNT;
+  // Diagnose only the public sample, not the additional test datasets. The
+  // original SQL and equality semantics are unchanged; this is a teaching tip.
+  const caseHint=!request.question.verify&&!checks[0]?.passed&&actual&&expected&&actual.columns.length===expected.columns.length
+   ?textCaseHint(request.sql,request.question.solution,questionTables(request.question.id)):undefined;
+  return {actual,expected,checks,passed,caseHint,elapsedMs:Math.round(performance.now()-start),message:passed?`Accepted — all ${SQL_TEST_CASE_COUNT} test cases passed.`:`${passedCount}/${SQL_TEST_CASE_COUNT} test cases passed. Review the feedback and try again.`};
  }catch(error){return {elapsedMs:Math.round(performance.now()-start),error:error instanceof Error?error.message:String(error)};}
 }

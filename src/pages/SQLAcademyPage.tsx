@@ -8,11 +8,11 @@ import { useFirebaseAuth } from '@/hooks/useFirebaseAuth';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { ALL_QUESTIONS, MODULES, QUESTION_COUNT, type Module, type Question } from '@/features/sql-academy/curriculum';
-import { TABLES } from '@/features/sql-academy/database';
+import { TABLES, SQL_TEST_CASE_COUNT } from '@/features/sql-academy/database';
 import { questionTables, schemaErrorHint } from '@/features/sql-academy/practiceContext';
 import { DataTable, SchemaView, VisualLesson } from '@/features/sql-academy/VisualLesson';
 import { executeSql } from '@/features/sql-academy/runner';
-import type { Request, Response } from '@/features/sql-academy/engine';
+import type { CheckProgress, Request, Response } from '@/features/sql-academy/engine';
 
 type View='learn'|'practice'|'playground';
 type Progress={solved:string[];quizzes:string[];assisted:string[];revealed:string[];lastModule:string};
@@ -52,20 +52,48 @@ function Editor({value,onChange,onRun,busy,label}:{value:string;onChange:(v:stri
   <div className="flex items-center justify-between border-t border-white/10 px-3 py-2 text-[10px] text-slate-400"><span>{value.split('\n').length} lines · {value.length} characters</span><span>Local practice database</span></div>
  </div>;
 }
-function Feedback({result,busy,label,expectedOnly=false,question}:{result:Response|null;busy:boolean;label:string;expectedOnly?:boolean;question?:Question}){
- if(busy)return <div role="status" className="flex items-center gap-3 rounded-xl border border-border bg-muted/20 p-4 text-sm"><Loader2 className="h-5 w-5 animate-spin text-primary"/> Running SQLite in an isolated browser worker…</div>;
+function Feedback({result,busy,label,expectedOnly=false,question,checkProgress}:{result:Response|null;busy:boolean;label:string;expectedOnly?:boolean;question?:Question;checkProgress?:CheckProgress|null}){
+ if(busy)return <div role="status" className="space-y-2 rounded-xl border border-border bg-muted/20 p-4 text-sm">
+  <div className="flex items-center gap-3"><Loader2 className="h-5 w-5 shrink-0 animate-spin text-primary"/>{checkProgress?`Checking test cases · ${checkProgress.completed}/${checkProgress.total} completed`:'Running SQLite in an isolated browser worker…'}</div>
+  {checkProgress&&<div role="progressbar" aria-label="SQL test cases completed" aria-valuemin={0} aria-valuemax={checkProgress.total} aria-valuenow={checkProgress.completed} className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-all" style={{width:`${100*checkProgress.completed/checkProgress.total}%`}}/></div>}
+ </div>;
  if(!result)return <div className="rounded-xl border border-dashed border-border p-5 text-center"><Terminal className="mx-auto mb-2 h-5 w-5 text-muted-foreground"/><p className="text-sm font-medium">{label}</p><p className="mt-1 text-xs text-muted-foreground">Output, row counts and feedback will appear here.</p></div>;
  const schemaHint=schemaErrorHint([result.error??'',...(result.checks??[]).filter(c=>!c.passed).map(c=>c.message)],question?questionTables(question.id):undefined);
  return <div className="space-y-3" aria-live="polite">
   {(result.error||result.message)&&<div className={cn('flex items-start gap-2.5 rounded-xl border p-3 text-sm',result.error||result.passed===false?'border-rose-500/25 bg-rose-500/5':result.passed?'border-emerald-500/25 bg-emerald-500/5':'border-border bg-muted/30')}>
     {result.error||result.passed===false?<XCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-500"/>:result.passed?<CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-500"/>:<Terminal className="mt-0.5 h-5 w-5 shrink-0 text-primary"/>}<div className="min-w-0 flex-1"><p className="break-words font-medium">{result.error||result.message}</p><p className="mt-1 text-xs text-muted-foreground">{result.elapsedMs} ms in local engine</p></div></div>}
-  {result.checks?.map(check=><div key={check.name} className="flex items-start gap-2 rounded-lg border border-border p-3"><span className={cn('mt-0.5',check.passed?'text-emerald-500':'text-rose-500')}>{check.passed?<CheckCircle2 className="h-4 w-4"/>:<XCircle className="h-4 w-4"/>}</span><div><p className="text-xs font-semibold">{check.name}</p><p className="mt-1 break-words text-xs text-muted-foreground">{check.message}</p></div></div>)}
+  {!!result.checks?.length&&<TestCaseResults checks={result.checks}/>}
   {schemaHint&&<div role="note" className="flex items-start gap-2 rounded-xl border border-amber-500/25 bg-amber-500/5 p-3 text-sm leading-relaxed"><Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-amber-500"/><div><strong>Schema hint: </strong>{schemaHint}</div></div>}
+  {result.caseHint&&<div role="note" className="flex items-start gap-2 rounded-xl border border-amber-500/25 bg-amber-500/5 p-3 text-sm leading-relaxed"><Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-amber-500"/><div><strong>Text comparison hint: </strong>{result.caseHint}</div></div>}
   <div className={cn('grid min-w-0 gap-3',result.actual&&result.expected&&'xl:grid-cols-2')}>
    {result.actual&&<DataTable table={result.actual} title="Your output" limit={100}/>}
    {result.expected&&<DataTable table={result.expected} title={expectedOnly?'Expected sample output':'Expected sample output'} limit={100}/>}
   </div>
  </div>;
+}
+function TestCaseResults({checks}:{checks:NonNullable<Response['checks']>}){
+ const accepted=checks.filter(c=>c.passed).length;
+ const firstFailed=checks.findIndex(c=>!c.passed);
+ return <section aria-label="Test case results" className="space-y-3 rounded-xl border border-border bg-card p-3 sm:p-4">
+  <div className="flex flex-wrap items-center justify-between gap-2">
+   <h3 className="text-sm font-semibold">Test cases</h3>
+   <span className={cn('text-sm font-bold tabular-nums',accepted===checks.length?'text-emerald-600 dark:text-emerald-400':'text-foreground')}>{accepted}/{checks.length} passed</span>
+  </div>
+  <div className="h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label="SQL tests passed" aria-valuemin={0} aria-valuemax={checks.length} aria-valuenow={accepted}><div className="h-full rounded-full bg-emerald-500" style={{width:`${100*accepted/checks.length}%`}}/></div>
+  <div role="list" aria-label="Individual test statuses" className="grid grid-cols-5 gap-1.5 sm:grid-cols-10">
+   {checks.map((check,i)=><div key={check.name} role="listitem" aria-label={`Test ${i+1}: ${check.name}, ${check.passed?'passed':'failed'}`} title={`${check.name} — ${check.passed?'Passed':'Failed'}`} className={cn('flex items-center justify-center gap-1 rounded-md border px-1 py-2 text-[10px] font-semibold tabular-nums',check.passed?'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300':'border-rose-500/25 bg-rose-500/10 text-rose-700 dark:text-rose-300')}>
+    {check.passed?<CheckCircle2 aria-hidden className="h-3 w-3 shrink-0"/>:<XCircle aria-hidden className="h-3 w-3 shrink-0"/>}{String(i+1).padStart(2,'0')}
+   </div>)}
+  </div>
+  {firstFailed>=0&&<div className="rounded-lg border border-rose-500/20 bg-rose-500/5 p-3"><p className="text-xs font-semibold">First failed case · {firstFailed+1}. {checks[firstFailed].name}</p><p className="mt-1 break-words text-xs leading-relaxed text-muted-foreground">{checks[firstFailed].message}</p></div>}
+  <details className="rounded-lg border border-border">
+   <summary className="cursor-pointer px-3 py-2 text-xs font-semibold text-primary">View all {checks.length} test results</summary>
+   <div className="divide-y divide-border border-t border-border">
+    {checks.map((check,i)=><div key={check.name} className="flex items-start gap-2 p-3"><span className={cn('mt-0.5',check.passed?'text-emerald-500':'text-rose-500')}>{check.passed?<CheckCircle2 className="h-4 w-4"/>:<XCircle className="h-4 w-4"/>}</span><div><p className="text-xs font-semibold">{i+1}. {check.name} · {check.passed?'Passed':'Failed'}</p><p className="mt-1 break-words text-xs text-muted-foreground">{check.message}</p></div></div>)}
+   </div>
+  </details>
+  <p className="text-[11px] text-muted-foreground">The output tables below show the sample database only. All {checks.length} cases must pass for acceptance.</p>
+ </section>;
 }
 function DatabaseExplorer({expanded=false,questionId}:{expanded?:boolean;questionId?:string}){
  const required=questionId?questionTables(questionId):undefined;
@@ -182,6 +210,7 @@ function Academy({uid}:{uid:string}){
  const [drafts,setDrafts]=useState<Record<string,string>>({});
  const [playSql,setPlaySql]=useState('SELECT name, salary FROM employees\nORDER BY salary DESC, id;');
  const [result,setResult]=useState<Response|null>(null);
+ const [checkProgress,setCheckProgress]=useState<CheckProgress|null>(null);
  const [busy,setBusy]=useState(false);
  const busyRef=useRef(false);
  const [hint,setHint]=useState(false),[solution,setSolution]=useState(false),[confirmReset,setConfirmReset]=useState(false);
@@ -202,14 +231,14 @@ function Academy({uid}:{uid:string}){
  const reveal=()=>{setSolution(true);setProgress(p=>p.revealed.includes(question.id)?p:{...p,revealed:[...p.revealed,question.id]});};
  const run=async(request:Request)=>{
    if(busyRef.current)return;
-   busyRef.current=true;setBusy(true);setResult(null);
+   busyRef.current=true;setBusy(true);setResult(null);setCheckProgress(request.kind==='check'?{kind:'progress',completed:0,total:SQL_TEST_CASE_COUNT}:null);
    try{
-    const response=await executeSql(request);setResult(response);
+    const response=await executeSql(request,setCheckProgress);setResult(response);
     if(request.kind==='check'&&response.passed){
       const id=request.question.id;
       setProgress(p=>p.solved.includes(id)?p:{...p,solved:[...p.solved,id],assisted:p.revealed.includes(id)?[...new Set([...p.assisted,id])]:p.assisted});
     }
-   }finally{busyRef.current=false;setBusy(false);}
+   }finally{busyRef.current=false;setBusy(false);setCheckProgress(null);}
  };
  const changeCode=(v:string)=>{if(!busyRef.current){setDrafts(p=>({...p,[question.id]:v}));setResult(null);}};
  const runPractice=(check:boolean)=>void run({kind:check?'check':'run',sql:code,question});
@@ -260,7 +289,7 @@ function Academy({uid}:{uid:string}){
      <section className="space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-2"><div><div className="flex flex-wrap items-center gap-2"><span className={cn('rounded-md px-2 py-1 text-[10px] font-semibold',difficultyStyle[question.difficulty])}>{question.difficulty}</span><span className="text-xs text-muted-foreground">Question {nextIndex+1} of {module.questions.length}</span>{solvedSet.has(question.id)&&<span className="flex items-center gap-1 text-xs font-medium text-emerald-500"><CheckCircle2 className="h-4 w-4"/> Accepted</span>}</div><h2 className="mt-2 text-xl font-bold">{question.title}</h2></div><div className="flex gap-1"><Button variant="outline" size="icon" aria-label="Previous question" disabled={busy||nextIndex===0} onClick={()=>pickQuestion(module.questions[nextIndex-1])}><ArrowLeft className="h-4 w-4"/></Button><Button variant="outline" size="icon" aria-label="Next question" disabled={busy||(nextIndex===module.questions.length-1&&MODULES[MODULES.length-1]?.id===module.id)} onClick={nextQuestion}><ArrowRight className="h-4 w-4"/></Button></div></div>
       <p className="text-sm leading-7">{question.prompt}</p>
-      <p className="rounded-lg bg-muted/30 p-3 text-xs leading-relaxed text-muted-foreground">{question.verify?'Write a SQL statement or script that makes the requested change. The grader compares database state; each attempt begins fresh.':`Return the requested columns in their stated order. Column aliases do not matter. ${question.ordered?'Row order is checked.':'Row order is ignored; duplicates still matter.'} Equivalent correct queries are accepted.`}</p>
+      <p className="rounded-lg bg-muted/30 p-3 text-xs leading-relaxed text-muted-foreground">{question.verify?'Write a SQL statement or script that makes the requested change. The grader compares database state; each attempt begins fresh.':`Return the requested columns in their stated order. Column aliases do not matter. ${question.ordered?'Row order is checked.':'Row order is ignored; duplicates still matter.'} Equivalent correct queries are accepted. Text comparisons are case-sensitive by default.`} <strong className="font-semibold text-foreground">Check answer runs {SQL_TEST_CASE_COUNT} test cases.</strong></p>
       <DatabaseExplorer key={question.id} questionId={question.id}/>
       <Editor value={code} onChange={changeCode} onRun={()=>runPractice(false)} busy={busy} label="Write your SQL solution"/>
       <div className="flex flex-wrap gap-2"><Button variant="outline" disabled={busy||!code.trim()} onClick={()=>runPractice(false)} className="gap-2"><Play className="h-4 w-4"/> Run query</Button><Button disabled={busy||!code.trim()} onClick={()=>runPractice(true)} className="gap-2"><CheckCircle2 className="h-4 w-4"/> Check answer</Button><Button variant="ghost" disabled={busy||!code} onClick={()=>setConfirmReset(v=>!v)} className="gap-1 text-muted-foreground"><RotateCcw className="h-4 w-4"/> Clear</Button></div>
@@ -268,8 +297,8 @@ function Academy({uid}:{uid:string}){
       <div className="flex flex-wrap gap-2 border-t border-border pt-3"><Button size="sm" variant="outline" onClick={()=>setHint(v=>!v)} className="gap-1.5"><Lightbulb className="h-4 w-4 text-amber-500"/>{hint?'Hide hint':'Get hint'}</Button><Button size="sm" variant="outline" disabled={busy} onClick={()=>void run({kind:'expected',question})} className="gap-1.5"><Table2 className="h-4 w-4"/> Expected output</Button><Button size="sm" variant="outline" onClick={()=>solution?setSolution(false):reveal()} className="gap-1.5"><Eye className="h-4 w-4"/>{solution?'Hide solution':'Reveal solution'}</Button></div>
       {hint&&<div className="rounded-xl border border-amber-500/25 bg-amber-500/5 p-3 text-sm"><strong className="text-amber-600 dark:text-amber-300">Hint: </strong>{question.hint}</div>}
       {solution&&<div className="space-y-2 rounded-xl border border-border p-3"><p className="text-xs font-semibold">Reference solution · first solve after viewing is marked assisted</p><SqlCode sql={question.solution}/><p className="text-sm leading-relaxed">{question.explanation}</p><Button size="sm" variant="outline" disabled={busy} onClick={()=>changeCode(question.solution+';')}>Load reference into editor</Button></div>}
-      <Feedback result={result} busy={busy} label="Run or check your answer" expectedOnly={!result?.actual} question={question}/>
-      {result?.passed&&<div className="flex flex-wrap items-center gap-2 rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-3"><div className="flex-1"><h3 className="text-sm font-semibold">Correct on both datasets</h3><p className="mt-1 text-xs text-muted-foreground">{question.explanation}</p></div><Button disabled={busy||(nextIndex===module.questions.length-1&&MODULES[MODULES.length-1]?.id===module.id)} onClick={nextQuestion}>Next <ArrowRight className="ml-1 h-4 w-4"/></Button></div>}
+      <Feedback result={result} busy={busy} label="Run or check your answer" expectedOnly={!result?.actual} question={question} checkProgress={checkProgress}/>
+      {result?.passed&&<div className="flex flex-wrap items-center gap-2 rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-3"><div className="flex-1"><h3 className="text-sm font-semibold">Correct on all {result.checks?.length??SQL_TEST_CASE_COUNT} test cases</h3><p className="mt-1 text-xs text-muted-foreground">{question.explanation}</p></div><Button disabled={busy||(nextIndex===module.questions.length-1&&MODULES[MODULES.length-1]?.id===module.id)} onClick={nextQuestion}>Next <ArrowRight className="ml-1 h-4 w-4"/></Button></div>}
      </section>
     </>}
     {view==='playground'&&<section className="space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-6">
