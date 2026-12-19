@@ -9,16 +9,58 @@ import initSqlJs from 'sql.js';
 
 const temp=await mkdtemp(join(tmpdir(),'preptrack-sql-test-'));
 after(()=>rm(temp,{recursive:true,force:true}));
-for(const name of ['database','curriculum','engine','practiceContext']){
+for(const name of ['database','curriculum','engine','practiceContext','editorDrafts','editorFormat']){
  const source=await readFile(new URL(`../src/features/sql-academy/${name}.ts`,import.meta.url),'utf8');
- const out=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText.replace(/from ['"]\.\/(database|curriculum|engine|practiceContext)['"]/g,"from './$1.mjs'");
+ const out=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText.replace(/from ['"]\.\/(database|curriculum|engine|practiceContext)['"]/g,"from './$1.mjs'").replace(/from ['"]sql-formatter['"]/g,()=>`from ${JSON.stringify(import.meta.resolve('sql-formatter'))}`);
  await writeFile(join(temp,name+'.mjs'),out);
 }
 const {MODULES,ALL_QUESTIONS,QUESTION_COUNT}=await import(pathToFileURL(join(temp,'curriculum.mjs')).href);
 const {handleRequest,compare}=await import(pathToFileURL(join(temp,'engine.mjs')).href);
 const {TABLES,SQL_TEST_CASES,SQL_TEST_CASE_COUNT,tableRows,seedSql}=await import(pathToFileURL(join(temp,'database.mjs')).href);
 const {QUESTION_TABLE_CONTEXT,questionTables,schemaErrorHint}=await import(pathToFileURL(join(temp,'practiceContext.mjs')).href);
+const {readSqlDraft,saveSqlDraft,MAX_SQL_LENGTH}=await import(pathToFileURL(join(temp,'editorDrafts.mjs')).href);
+const {formatSqlQuery}=await import(pathToFileURL(join(temp,'editorFormat.mjs')).href);
 const SQL=await initSqlJs();
+
+test('SQL editor saves separate question and playground drafts per account and handles unavailable storage',()=>{
+ const previous=Object.getOwnPropertyDescriptor(globalThis,'localStorage');
+ const values=new Map();
+ try{
+  Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:key=>values.get(key)??null,setItem:(key,value)=>values.set(key,value)}});
+  assert.equal(readSqlDraft('alice','s1'),undefined);
+  assert.equal(saveSqlDraft('alice','s1','SELECT name FROM employees'),true);
+  assert.equal(saveSqlDraft('alice','s2','SELECT id FROM employees'),true);
+  assert.equal(saveSqlDraft('alice','playground',''),true);
+  assert.equal(readSqlDraft('alice','s1'),'SELECT name FROM employees');
+  assert.equal(readSqlDraft('alice','s2'),'SELECT id FROM employees');
+  assert.equal(readSqlDraft('alice','playground'),'');
+  assert.equal(readSqlDraft('bob','s1'),undefined);
+  assert.equal(saveSqlDraft('alice','s1','a'.repeat(MAX_SQL_LENGTH+1)),false);
+  assert.equal(readSqlDraft('alice','s1'),'SELECT name FROM employees');
+  Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:()=>{throw Error('denied');},setItem:()=>{throw Error('quota');}}});
+  assert.equal(readSqlDraft('alice','s1'),undefined);
+  assert.equal(saveSqlDraft('alice','s1','SELECT 1'),false);
+ }finally{if(previous)Object.defineProperty(globalThis,'localStorage',previous);else delete globalThis.localStorage;}
+});
+
+test('SQLite formatter preserves string case, comments and sample results of all supported reference queries',()=>{
+ const source="select name from customers where city in ('Kolkata','pune') -- keep lowercase";
+ const formatted=formatSqlQuery(source);
+ assert.match(formatted,/SELECT\s+name/i);
+ assert.ok(formatted.includes("'Kolkata'")&&formatted.includes("'pune'")&&formatted.includes('-- keep lowercase'));
+ assert.deepEqual(handleRequest(SQL,{kind:'run',sql:formatted}).actual,handleRequest(SQL,{kind:'run',sql:source}).actual);
+ let supported=0;
+ for(const {question} of ALL_QUESTIONS){
+  let sql;
+  try{sql=formatSqlQuery(question.solution);}catch{continue;}
+  supported++;
+  const actual=handleRequest(SQL,{kind:'run',sql,question});
+  const expected=handleRequest(SQL,{kind:'expected',question});
+  assert.ok(!actual.error,`${question.id}: ${actual.error}`);
+  assert.equal(compare(actual.actual,expected.expected,question.ordered||!!question.verify).passed,true,question.id);
+ }
+ assert.ok(supported>=QUESTION_COUNT-3,`Only ${supported} reference queries could be formatted`);
+});
 
 test('Every question has an accurate curated schema context, including joins, metadata and table-free tasks',()=>{
  assert.equal(QUESTION_TABLE_CONTEXT.size,QUESTION_COUNT);
