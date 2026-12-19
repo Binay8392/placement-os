@@ -16,7 +16,7 @@ for(const name of ['database','curriculum','engine','practiceContext']){
 }
 const {MODULES,ALL_QUESTIONS,QUESTION_COUNT}=await import(pathToFileURL(join(temp,'curriculum.mjs')).href);
 const {handleRequest,compare}=await import(pathToFileURL(join(temp,'engine.mjs')).href);
-const {TABLES}=await import(pathToFileURL(join(temp,'database.mjs')).href);
+const {TABLES,SQL_TEST_CASES,SQL_TEST_CASE_COUNT,tableRows,seedSql}=await import(pathToFileURL(join(temp,'database.mjs')).href);
 const {QUESTION_TABLE_CONTEXT,questionTables,schemaErrorHint}=await import(pathToFileURL(join(temp,'practiceContext.mjs')).href);
 const SQL=await initSqlJs();
 
@@ -56,13 +56,69 @@ test('Schema diagnostics guide aliases and missing tables without revealing SQL 
  assert.match(schemaErrorHint(['no such table: employee'],['employees']),/Inspect employees/);
  assert.equal(schemaErrorHint(['near "FROM": syntax error'],['employees']),undefined);
 });
-test('Every curriculum reference query passes on both real SQLite datasets',()=>{
+test('All 25 deterministic test datasets are distinct, constraint-valid and preserve exercise invariants',()=>{
+ assert.equal(SQL_TEST_CASE_COUNT,25);
+ assert.equal(new Set(SQL_TEST_CASES).size,25);
+ const seeds=SQL_TEST_CASES.map((_,i)=>seedSql(i));
+ assert.equal(new Set(seeds).size,25);
+ for(const table of TABLES)assert.deepEqual(tableRows(table,0),table.rows);
+ for(const [i,seed] of seeds.entries()){
+  assert.equal(seedSql(i),seed);
+  const db=new SQL.Database();
+  try{
+   db.run(seed);
+   assert.equal(db.exec('PRAGMA foreign_key_check;').length,0,SQL_TEST_CASES[i]);
+   assert.equal(db.exec("SELECT COUNT(*) FROM products WHERE id=7")[0].values[0][0],1);
+   assert.equal(db.exec("SELECT COUNT(*) FROM order_items WHERE product_id=7")[0].values[0][0],0);
+   assert.equal(db.exec("SELECT COUNT(*) FROM products WHERE id=99")[0].values[0][0],0);
+   assert.equal(db.exec("SELECT COUNT(*) FROM customers WHERE id=99")[0].values[0][0],0);
+   assert.equal(db.exec("SELECT COUNT(*) FROM employees WHERE manager_id>=id")[0].values[0][0],0);
+   assert.equal(db.exec("SELECT name FROM departments WHERE id=2")[0].values[0][0],'HR');
+  }finally{db.close();}
+ }
+});
+test('Every curriculum reference query passes all 25 real SQLite datasets',()=>{
  assert.equal(QUESTION_COUNT,ALL_QUESTIONS.length);
  assert.equal(new Set(ALL_QUESTIONS.map(item=>item.question.id)).size,QUESTION_COUNT);
  for(const {module,question} of ALL_QUESTIONS){
   const result=handleRequest(SQL,{kind:'check',sql:question.solution,question});
   assert.equal(result.passed,true,`${module.id}/${question.id}: ${JSON.stringify(result.checks||result.error)}`);
+  assert.equal(result.checks.length,SQL_TEST_CASE_COUNT,question.id);
+  assert.equal(result.checks.filter(c=>c.passed).length,SQL_TEST_CASE_COUNT,question.id);
  }
+});
+test('Check answer grades all 25 cases, emits ordered progress and returns only sample output',()=>{
+ const question=ALL_QUESTIONS.find(x=>x.question.id==='f1').question;
+ const progress=[];
+ const result=handleRequest(SQL,{kind:'check',sql:question.solution,question},p=>progress.push(p));
+ assert.equal(result.passed,true);
+ assert.equal(result.checks.length,25);
+ assert.equal(progress.length,25);
+ assert.deepEqual(progress.map(p=>p.completed),Array.from({length:25},(_,i)=>i+1));
+ assert.ok(progress.every(p=>p.kind==='progress'&&p.total===25));
+ assert.deepEqual(result.actual,handleRequest(SQL,{kind:'run',sql:question.solution,question}).actual);
+ assert.deepEqual(result.expected,handleRequest(SQL,{kind:'expected',question}).expected);
+ const wrong=handleRequest(SQL,{kind:'check',question,sql:'SELECT name,salary FROM employees WHERE salary >=60000'});
+ assert.equal(wrong.passed,false);
+ assert.equal(wrong.checks.length,25);
+ assert.equal(wrong.checks[2].passed,false,'threshold case catches inclusive instead of strict filter');
+});
+test('Case-sensitive text comparisons remain real SQLite and report capitalization hints for failed sample checks',()=>{
+ const question=ALL_QUESTIONS.find(x=>x.question.id==='f3').question;
+ const wrong=handleRequest(SQL,{kind:'check',question,sql:"SELECT name FROM customers WHERE city IN ('Kolkata','pune')"});
+ assert.equal(wrong.passed,false);
+ assert.match(wrong.caseHint,/pune.*customers\.city.*Pune/);
+ assert.equal(wrong.actual.rows.length,3);
+ assert.equal(wrong.expected.rows.length,4);
+ for(const sql of [question.solution,"select name from customers where lower(city) in ('kolkata','pune')","select name from customers where city collate nocase in ('KOLKATA','pune')"]){
+  const result=handleRequest(SQL,{kind:'check',question,sql});
+  assert.equal(result.passed,true,sql);
+  assert.equal(result.caseHint,undefined);
+ }
+ const comment=handleRequest(SQL,{kind:'check',question,sql:"SELECT name FROM customers WHERE city='Kolkata' -- 'pune'"});
+ assert.equal(comment.caseHint,undefined);
+ const status=ALL_QUESTIONS.find(x=>x.question.id==='g8').question;
+ assert.match(handleRequest(SQL,{kind:'check',question:status,sql:"SELECT COUNT(DISTINCT customer_id) FROM orders WHERE status='Completed'"}).caseHint,/orders\.status.*completed/);
 });
 test('Expanded bank is a complete beginner-to-advanced collection of at least 100 distinct exercises',()=>{
  assert.ok(QUESTION_COUNT>=100);
