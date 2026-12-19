@@ -1,9 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Loader2, MailCheck, RefreshCw, LogOut } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Logo } from '@/components/Logo';
+import { AuthLayout } from '@/features/auth/AuthLayout';
 import { useToast } from '@/hooks/use-toast';
 import { useFirebaseAuth } from '@/hooks/useFirebaseAuth';
 import { getFirebaseErrorMessage } from '@/lib/firebaseErrors';
@@ -65,63 +63,29 @@ export default function VerifyEmailPage() {
   };
 
   if (loading || !user) {
-    return (
-      <div className="flex min-h-screen items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
-    );
+    return <AuthLayout><div className="pt-auth-header" role="status"><Loader2 className="pt-auth-spinner" size={26} /><p style={{ marginTop: 14 }}>Loading your account…</p></div></AuthLayout>;
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4 py-10">
-      <div className="w-full max-w-md space-y-6">
-        <div className="flex justify-center">
-          <Logo size="lg" />
-        </div>
-
-        <Card className="border-border/70">
-          <CardHeader className="items-center space-y-3 text-center">
-            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10">
-              <MailCheck className="h-7 w-7 text-primary" />
-            </div>
-            <CardTitle className="text-xl sm:text-2xl">Verify your email</CardTitle>
-            <CardDescription className="text-sm">
-              We've sent a verification link to your email address.
-              <span className="mt-1 block break-all font-medium text-foreground">{user.email}</span>
-            </CardDescription>
-          </CardHeader>
-
-          <CardContent className="space-y-3">
-            <Button className="w-full" onClick={handleCheck} disabled={checking}>
-              {checking ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-              I've verified my email
-            </Button>
-
-            <Button
-              variant="outline"
-              className="w-full"
-              onClick={handleResend}
-              disabled={resending || cooldown > 0}
-            >
-              {resending ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              ) : (
-                <RefreshCw className="mr-2 h-4 w-4" />
-              )}
-              {cooldown > 0 ? `Resend verification email (${cooldown}s)` : 'Resend verification email'}
-            </Button>
-
-            <p className="text-center text-xs leading-relaxed text-muted-foreground">
-              Didn't get it? Check your spam folder. Verification links expire after a while — just resend a new one.
-            </p>
-
-            <Button variant="ghost" className="w-full text-muted-foreground" onClick={() => void signOut()}>
-              <LogOut className="mr-2 h-4 w-4" />
-              Sign out
-            </Button>
-          </CardContent>
-        </Card>
+    <AuthLayout>
+      <div className="pt-auth-verify-icon"><MailCheck size={30} aria-hidden="true" /></div>
+      <header className="pt-auth-header">
+        <h1>Verify your email</h1>
+        <p>Open the verification link sent to your email address, then return here to continue.<span className="pt-auth-email">{user.email}</span></p>
+      </header>
+      <div className="pt-auth-stack">
+        <button type="button" className="pt-auth-primary" onClick={handleCheck} disabled={checking || resending}>
+          {checking && <Loader2 className="pt-auth-spinner" size={18} aria-hidden="true" />}
+          I've verified my email
+        </button>
+        <button type="button" className="pt-auth-secondary" onClick={handleResend} disabled={resending || checking || cooldown > 0}>
+          {resending ? <Loader2 className="pt-auth-spinner" size={18} aria-hidden="true" /> : <RefreshCw size={17} aria-hidden="true" />}
+          {cooldown > 0 ? `Resend verification email (${cooldown}s)` : 'Resend verification email'}
+        </button>
+        <p className="pt-auth-helper">Didn't get it? Check your spam folder. Verification links expire after a while — just resend a new one.</p>
+        <button type="button" className="pt-auth-text-button pt-auth-back" onClick={() => void signOut()} disabled={ checking || resending}><LogOut size={17} aria-hidden="true" /> Sign out</button>
       </div>
-    </div>
+    </AuthLayout>
   );
 }
+
