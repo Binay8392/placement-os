@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowDownRight, ArrowLeft, ArrowRight, BookOpen, Check, CheckCircle2, ChevronRight, Code2, Copy,
+  ArrowDownRight, ArrowLeft, ArrowRight, BookOpen, Check, CheckCircle2, ChevronRight, Code2,
   Database, Eye, Filter, GraduationCap, Lightbulb, ListChecks, Loader2, LockKeyhole, Play, RotateCcw,
   Search, Terminal, Trophy, XCircle, Zap, CircleHelp, Table2, BookMarked,
 } from 'lucide-react';
@@ -13,6 +13,8 @@ import { questionTables, schemaErrorHint } from '@/features/sql-academy/practice
 import { DataTable, SchemaView, VisualLesson } from '@/features/sql-academy/VisualLesson';
 import { executeSql } from '@/features/sql-academy/runner';
 import type { CheckProgress, Request, Response } from '@/features/sql-academy/engine';
+import { readSqlDraft, saveSqlDraft, MAX_SQL_LENGTH } from '@/features/sql-academy/editorDrafts';
+import type { SqlEditorProps } from '@/features/sql-academy/SqlEditor';
 
 type View='learn'|'practice'|'playground';
 type Progress={solved:string[];quizzes:string[];assisted:string[];revealed:string[];lastModule:string};
@@ -35,22 +37,9 @@ function SqlCode({sql}:{sql:string}){
  const parts=sql.split(keywords);
  return <pre className="max-w-full overflow-auto whitespace-pre-wrap break-words rounded-lg bg-[#0c1728] p-4 font-mono text-xs leading-[1.85] text-slate-200 sm:text-sm"><code>{parts.map((part,i)=><span key={i} className={i%2===1?'font-semibold text-cyan-300':undefined}>{part}</span>)}</code></pre>;
 }
-function Editor({value,onChange,onRun,busy,label}:{value:string;onChange:(v:string)=>void;onRun:()=>void;busy:boolean;label:string}){
- const gutter=useRef<HTMLDivElement>(null);
- const lines=Math.max(10,value.split('\n').length);
- const [copied,setCopied]=useState(false);
- async function copy(){try{await navigator.clipboard.writeText(value);setCopied(true);setTimeout(()=>setCopied(false),1200);}catch{setCopied(false);}}
- return <div className="overflow-hidden rounded-xl border border-[#34425a] bg-[#0c1728] text-slate-200">
-  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-[#142237] px-3 py-2"><span className="flex items-center gap-2 text-xs font-semibold"><span className="flex h-6 w-6 items-center justify-center rounded-md bg-cyan-400/15 text-cyan-200"><Database className="h-3.5 w-3.5"/></span> query.sql</span><div className="flex items-center gap-2"><span className="hidden text-[10px] text-slate-400 sm:inline">SQLite · Ctrl / ⌘ + Enter</span><button type="button" onClick={()=>void copy()} aria-label="Copy query" title="Copy query" className="rounded-md p-1.5 text-slate-400 hover:bg-white/10 hover:text-white">{copied?<Check className="h-4 w-4 text-emerald-300"/>:<Copy className="h-4 w-4"/>}</button></div></div>
-  <div className="relative flex min-w-0">
-   <div ref={gutter} aria-hidden className="h-[276px] w-10 shrink-0 overflow-hidden border-r border-white/5 bg-[#101c2e] pt-3 text-right font-mono text-xs leading-6 text-slate-500">{Array.from({length:lines},(_,i)=><div key={i} className="pr-2">{i+1}</div>)}</div>
-   <textarea value={value} onChange={e=>onChange(e.target.value)} readOnly={busy} aria-label={label} spellCheck={false} autoCapitalize="off" autoCorrect="off" wrap="off" maxLength={20000} placeholder="-- Write your SQL query here" onScroll={e=>{if(gutter.current)gutter.current.scrollTop=e.currentTarget.scrollTop;}} onKeyDown={e=>{
-    if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();if(!busy)onRun();}
-    if(e.key==='Tab'&&!e.shiftKey&&!busy){e.preventDefault();const el=e.currentTarget;const start=el.selectionStart;onChange(value.slice(0,start)+'  '+value.slice(el.selectionEnd));requestAnimationFrame(()=>el.setSelectionRange(start+2,start+2));}
-   }} className="h-[276px] w-full min-w-0 resize-none overflow-auto bg-transparent p-3 font-mono text-sm leading-6 text-slate-100 outline-none placeholder:text-slate-500 focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-cyan-400/60"/>
-  </div>
-  <div className="flex items-center justify-between border-t border-white/10 px-3 py-2 text-[10px] text-slate-400"><span>{value.split('\n').length} lines · {value.length} characters</span><span>Local practice database</span></div>
- </div>;
+const LazySqlEditor=lazy(()=>import('@/features/sql-academy/SqlEditor').then(module=>({default:module.SqlEditor})));
+function Editor(props:SqlEditorProps){
+ return <Suspense fallback={<div role="status" className="flex h-[310px] items-center justify-center gap-2 rounded-xl border border-slate-700 bg-[#0d1727] text-sm text-slate-300"><Loader2 className="h-5 w-5 animate-spin"/> Loading SQL editor…</div>}><LazySqlEditor {...props}/></Suspense>;
 }
 function Feedback({result,busy,label,expectedOnly=false,question,checkProgress}:{result:Response|null;busy:boolean;label:string;expectedOnly?:boolean;question?:Question;checkProgress?:CheckProgress|null}){
  if(busy)return <div role="status" className="space-y-2 rounded-xl border border-border bg-muted/20 p-4 text-sm">
@@ -207,8 +196,17 @@ function Academy({uid}:{uid:string}){
  const [view,setView]=useState<View>('learn');
  const [questionId,setQuestionId]=useState(module.questions[0].id);
  const question=module.questions.find(q=>q.id===questionId)||module.questions[0];
- const [drafts,setDrafts]=useState<Record<string,string>>({});
- const [playSql,setPlaySql]=useState('SELECT name, salary FROM employees\nORDER BY salary DESC, id;');
+ const [drafts,setDrafts]=useState<Record<string,string>>(()=>{
+  const values:Record<string,string>={};
+  for(const {question} of ALL_QUESTIONS){const saved=readSqlDraft(uid,question.id);if(saved!==undefined)values[question.id]=saved;}
+  return values;
+ });
+ const [draftStatuses,setDraftStatuses]=useState<Record<string,boolean>>({});
+ const [playDraft,setPlayDraft]=useState(()=>{
+  const saved=readSqlDraft(uid,'playground');
+  return {code:saved??'SELECT name, salary FROM employees\nORDER BY salary DESC, id;',saved:saved!==undefined?true:undefined as boolean|undefined};
+ });
+ const playSql=playDraft.code;
  const [result,setResult]=useState<Response|null>(null);
  const [checkProgress,setCheckProgress]=useState<CheckProgress|null>(null);
  const [busy,setBusy]=useState(false);
@@ -217,6 +215,8 @@ function Academy({uid}:{uid:string}){
  const [storageOk,setStorageOk]=useState(true);
  const mainRef=useRef<HTMLDivElement>(null);
  const code=drafts[question.id]??'';
+ const questionContext=questionTables(question.id);
+ const draftSaved=draftStatuses[question.id]??(drafts[question.id]!==undefined?true:undefined);
  const solvedSet=useMemo(()=>new Set(progress.solved),[progress.solved]);
  const completeModules=MODULES.filter(m=>progress.quizzes.includes(m.id)&&m.questions.every(q=>solvedSet.has(q.id))).length;
  const percent=Math.round(solvedSet.size/QUESTION_COUNT*100);
@@ -240,8 +240,12 @@ function Academy({uid}:{uid:string}){
     }
    }finally{busyRef.current=false;setBusy(false);setCheckProgress(null);}
  };
- const changeCode=(v:string)=>{if(!busyRef.current){setDrafts(p=>({...p,[question.id]:v}));setResult(null);}};
- const runPractice=(check:boolean)=>void run({kind:check?'check':'run',sql:code,question});
+ const changeCode=(v:string)=>{if(!busyRef.current&&v.length<=MAX_SQL_LENGTH){
+  const saved=saveSqlDraft(uid,question.id,v);
+  setDrafts(p=>({...p,[question.id]:v}));setDraftStatuses(p=>({...p,[question.id]:saved}));setResult(null);
+ }};
+ const changePlaySql=(v:string)=>{if(!busyRef.current&&v.length<=MAX_SQL_LENGTH){setPlayDraft({code:v,saved:saveSqlDraft(uid,'playground',v)});setResult(null);}};
+ const runPractice=(check:boolean,sql=code)=>{if(sql.trim())void run({kind:check?'check':'run',sql,question});};
  const nextIndex=module.questions.findIndex(q=>q.id===question.id);
  const nextLesson=()=>{const next=MODULES[MODULES.indexOf(module)+1];if(next)pickModule(next);};
  const nextQuestion=()=>{const q=module.questions[nextIndex+1];if(q)pickQuestion(q);else{const next=MODULES[MODULES.indexOf(module)+1];if(next)pickModule(next,'practice');}};
@@ -283,7 +287,7 @@ function Academy({uid}:{uid:string}){
     <div className="rounded-xl border border-border bg-card p-3"><h3 className="flex items-center gap-2 text-sm font-semibold"><Trophy className="h-4 w-4 text-primary"/> Learning record</h3><div className="mt-3 space-y-2 text-xs"><div className="flex justify-between"><span className="text-muted-foreground">Concept checks</span><strong>{progress.quizzes.length}/{MODULES.length}</strong></div><div className="flex justify-between"><span className="text-muted-foreground">Independent solves</span><strong>{progress.solved.filter(id=>!progress.assisted.includes(id)).length}</strong></div><div className="flex justify-between"><span className="text-muted-foreground">Solved after solution</span><strong>{progress.assisted.length}</strong></div></div><p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">{storageOk?'Progress is saved for your account on this device.':'Storage unavailable; your progress will last for this session only.'}</p></div>
    </aside>
    <div ref={mainRef} className="min-w-0 space-y-4" role="region" aria-label="SQL Academy workspace">
-    {view==='learn'&&<Learning key={module.id} module={module} progress={progress} markQuiz={markQuiz} onPractice={()=>changeView('practice')} onNext={nextLesson} toPlayground={sql=>{setPlaySql(sql);changeView('playground');}} busy={busy} onExecute={req=>void run(req)} result={result}/>}
+    {view==='learn'&&<Learning key={module.id} module={module} progress={progress} markQuiz={markQuiz} onPractice={()=>changeView('practice')} onNext={nextLesson} toPlayground={sql=>{changePlaySql(sql);changeView('playground');}} busy={busy} onExecute={req=>void run(req)} result={result}/>}
     {view==='practice'&&<>
      <PracticeBank module={module} question={question} solvedSet={solvedSet} busy={busy} pickQuestion={pickQuestion} pickModule={(m,q)=>pickModule(m,'practice',q)}/>
      <section className="space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-5">
@@ -291,7 +295,7 @@ function Academy({uid}:{uid:string}){
       <p className="text-sm leading-7">{question.prompt}</p>
       <p className="rounded-lg bg-muted/30 p-3 text-xs leading-relaxed text-muted-foreground">{question.verify?'Write a SQL statement or script that makes the requested change. The grader compares database state; each attempt begins fresh.':`Return the requested columns in their stated order. Column aliases do not matter. ${question.ordered?'Row order is checked.':'Row order is ignored; duplicates still matter.'} Equivalent correct queries are accepted. Text comparisons are case-sensitive by default.`} <strong className="font-semibold text-foreground">Check answer runs {SQL_TEST_CASE_COUNT} test cases.</strong></p>
       <DatabaseExplorer key={question.id} questionId={question.id}/>
-      <Editor value={code} onChange={changeCode} onRun={()=>runPractice(false)} busy={busy} label="Write your SQL solution"/>
+      <Editor key={question.id} value={code} onChange={changeCode} onRun={sql=>runPractice(false,sql)} onCheck={sql=>runPractice(true,sql)} busy={busy} label="Write your SQL solution" defaultTable={questionContext?.length===1?questionContext[0]:undefined} draftSaved={draftSaved}/>
       <div className="flex flex-wrap gap-2"><Button variant="outline" disabled={busy||!code.trim()} onClick={()=>runPractice(false)} className="gap-2"><Play className="h-4 w-4"/> Run query</Button><Button disabled={busy||!code.trim()} onClick={()=>runPractice(true)} className="gap-2"><CheckCircle2 className="h-4 w-4"/> Check answer</Button><Button variant="ghost" disabled={busy||!code} onClick={()=>setConfirmReset(v=>!v)} className="gap-1 text-muted-foreground"><RotateCcw className="h-4 w-4"/> Clear</Button></div>
       {confirmReset&&<div className="flex flex-wrap items-center gap-2 rounded-lg bg-muted/40 p-3 text-xs"><p className="flex-1">Clear only this question’s draft?</p><Button size="sm" variant="outline" onClick={()=>setConfirmReset(false)}>Cancel</Button><Button size="sm" variant="destructive" onClick={()=>{changeCode('');setConfirmReset(false);}}>Clear draft</Button></div>}
       <div className="flex flex-wrap gap-2 border-t border-border pt-3"><Button size="sm" variant="outline" onClick={()=>setHint(v=>!v)} className="gap-1.5"><Lightbulb className="h-4 w-4 text-amber-500"/>{hint?'Hide hint':'Get hint'}</Button><Button size="sm" variant="outline" disabled={busy} onClick={()=>void run({kind:'expected',question})} className="gap-1.5"><Table2 className="h-4 w-4"/> Expected output</Button><Button size="sm" variant="outline" onClick={()=>solution?setSolution(false):reveal()} className="gap-1.5"><Eye className="h-4 w-4"/>{solution?'Hide solution':'Reveal solution'}</Button></div>
@@ -304,8 +308,8 @@ function Academy({uid}:{uid:string}){
     {view==='playground'&&<section className="space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-6">
      <div><div className="flex items-center gap-2 text-xs font-semibold text-primary"><Terminal className="h-4 w-4"/> Free practice</div><h2 className="mt-1 text-2xl font-semibold">SQL playground</h2><p className="mt-2 text-sm leading-relaxed text-muted-foreground">Experiment with the same sample database using actual SQLite. Write up to 16 statements in a single run. Queries and changes are local; every new run starts with fresh seed data. SQLite syntax differs from MySQL, PostgreSQL and SQL Server.</p></div>
      <DatabaseExplorer expanded/>
-     <Editor value={playSql} onChange={v=>{setPlaySql(v);setResult(null);}} onRun={()=>void run({kind:'run',sql:playSql})} busy={busy} label="SQL playground editor"/>
-     <div className="flex flex-wrap gap-2"><Button disabled={busy||!playSql.trim()} onClick={()=>void run({kind:'run',sql:playSql})} className="gap-2"><Play className="h-4 w-4"/> Execute SQL</Button><Button variant="outline" disabled={busy} onClick={()=>{setPlaySql('SELECT * FROM employees;');setResult(null);}}>Load SELECT example</Button></div>
+     <Editor key="playground" value={playSql} onChange={changePlaySql} onRun={sql=>void run({kind:'run',sql})} busy={busy} label="SQL playground editor" draftSaved={playDraft.saved}/>
+     <div className="flex flex-wrap gap-2"><Button disabled={busy||!playSql.trim()} onClick={()=>void run({kind:'run',sql:playSql})} className="gap-2"><Play className="h-4 w-4"/> Execute SQL</Button><Button variant="outline" disabled={busy} onClick={()=>changePlaySql('SELECT * FROM employees;')}>Load SELECT example</Button></div>
      <Feedback result={result} busy={busy} label="Execute a query to see your output"/>
     </section>}
    </div>
