@@ -1,5 +1,5 @@
 import React, { useRef } from "react";
-import Editor, { OnMount } from "@monaco-editor/react";
+import Editor, { type BeforeMount, type OnMount } from "@monaco-editor/react";
 import { Language } from "../types";
 import { Button } from "@/components/ui/button";
 import {
@@ -9,8 +9,25 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { RotateCcw, Copy, Check, Play, Sparkles, Maximize2, Minimize2 } from "lucide-react";
+import { RotateCcw, Copy, Check, Play, Sparkles, Maximize2, Minimize2, Code2, WrapText, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+
+const editorTheme: BeforeMount = monaco => {
+  monaco.editor.defineTheme("preptrack-coding-lab", {
+    base: "vs-dark",
+    inherit: true,
+    rules: [],
+    colors: {
+      "editor.background": "#101521",
+      "editor.foreground": "#dbe4f4",
+      "editorLineNumber.foreground": "#6d7b92",
+      "editorLineNumber.activeForeground": "#c5b5ff",
+      "editor.lineHighlightBackground": "#1a2232",
+      "editor.selectionBackground": "#5746a86b",
+      "editorCursor.foreground": "#c4b5fd",
+    },
+  });
+};
 
 interface CodeEditorProps {
   code: string;
@@ -51,7 +68,12 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
 }) => {
   const { toast } = useToast();
   const [copied, setCopied] = React.useState(false);
-  const editorRef = useRef<Parameters<OnMount>[0] | null>(null);
+  const [wordWrap, setWordWrap] = React.useState(false);
+  const [cursor, setCursor] = React.useState({ lineNumber: 1, column: 1 });
+  const latestRun = useRef({ onRun, isRunning, isSubmitting });
+  latestRun.current = { onRun, isRunning, isSubmitting };
+  const copyTimer = useRef<ReturnType<typeof setTimeout>>();
+  React.useEffect(() => () => clearTimeout(copyTimer.current), []);
 
   // Map our internal language identifier to Monaco's syntax language
   const monacoLanguage = React.useMemo(() => {
@@ -70,39 +92,46 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
   }, [language]);
 
   const handleEditorDidMount: OnMount = (editor, monaco) => {
-    editorRef.current = editor;
+    const initial = editor.getPosition();
+    if (initial) setCursor(initial);
+    editor.onDidChangeCursorPosition(event => setCursor(event.position));
 
     // Keyboard Shortcuts: Ctrl/Cmd + Enter -> Run Code
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => {
-      if (onRun && !isRunning) {
-        onRun();
-      }
+      const current = latestRun.current;
+      if (current.onRun && !current.isRunning && !current.isSubmitting) current.onRun();
     });
 
     // Keyboard Shortcuts: Ctrl/Cmd + S -> Save draft notification
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => {
       toast({
-        title: "Draft Saved",
-        description: "Your code changes have been auto-saved to local state.",
+        title: "Draft up to date",
+        description: "Your changes are held in the current workspace.",
       });
     });
   };
 
-  const handleCopy = () => {
-    navigator.clipboard.writeText(code);
-    setCopied(true);
-    toast({ title: "Copied to clipboard" });
-    setTimeout(() => setCopied(false), 2000);
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+      toast({ title: "Copied to clipboard" });
+      clearTimeout(copyTimer.current);
+      copyTimer.current = setTimeout(() => setCopied(false), 2000);
+    } catch {
+      toast({ title: "Clipboard unavailable", description: "Select and copy the code manually." });
+    }
   };
 
   return (
-    <div className="flex flex-col h-full bg-[#1e1e1e] border border-border/40 rounded-lg overflow-hidden shadow-sm">
+    <div className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-[#303b51] bg-[#101521] text-slate-200 shadow-sm">
       {/* Editor Toolbar */}
-      <div className="flex items-center justify-between px-3 py-2 bg-[#252526] border-b border-[#333333] select-none text-xs text-muted-foreground">
-        <div className="flex items-center gap-2 min-w-0">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[#303b51] bg-[#1a2232] px-2.5 py-2 text-xs text-slate-300 select-none">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-violet-500/15 text-violet-300" aria-hidden="true"><Code2 className="h-4 w-4" /></span>
           {isFocusMode && problemTitle && (
             <div className="flex items-center gap-2 truncate mr-2">
-              <span className="font-semibold text-foreground truncate max-w-[220px] sm:max-w-[340px]">
+              <span className="font-semibold text-slate-100 truncate max-w-[220px] sm:max-w-[340px]">
                 {problemTitle}
               </span>
               {statusBadge}
@@ -114,10 +143,10 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
               value={language}
               onValueChange={(val) => onLanguageChange?.(val as Language)}
             >
-              <SelectTrigger className="h-7 w-28 sm:w-32 bg-[#1e1e1e] border-[#3e3e42] text-xs text-foreground font-mono">
+              <SelectTrigger className="h-8 w-28 sm:w-36 rounded-lg border-[#303b51] bg-[#101521] text-xs text-slate-100 font-mono">
                 <SelectValue placeholder="Language" />
               </SelectTrigger>
-              <SelectContent className="bg-[#252526] border-[#3e3e42] text-foreground">
+              <SelectContent className="border-[#303b51] bg-[#1a2232] text-slate-100">
                 <SelectItem value="cpp">C++ (GCC)</SelectItem>
                 <SelectItem value="java">Java (OpenJDK)</SelectItem>
                 <SelectItem value="python">Python 3</SelectItem>
@@ -125,25 +154,30 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
               </SelectContent>
             </Select>
           ) : (
-            <span className="font-mono uppercase font-semibold text-primary px-2 py-0.5 rounded bg-primary/10 border border-primary/20">
+            <span className="rounded-lg border border-violet-400/30 bg-violet-500/10 px-2 py-1 font-mono font-semibold uppercase text-violet-200">
               {language}
             </span>
           )}
 
           {!isFocusMode && (
-            <span className="hidden sm:inline text-xs text-muted-foreground/60 border-l border-[#3e3e42] pl-2">
+            <span className="hidden xl:inline text-xs text-slate-400 border-l border-[#303b51] pl-2">
               Ctrl+Enter to Run
             </span>
           )}
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex min-w-0 flex-wrap items-center gap-1">
+          <Button type="button" variant="ghost" size="sm" aria-label="Toggle word wrap" aria-pressed={wordWrap}
+            title="Toggle word wrap" onClick={() => setWordWrap(value => !value)}
+            className={`h-8 w-8 rounded-lg p-0 hover:bg-slate-700 hover:text-slate-100 ${wordWrap ? "bg-violet-500/20 text-violet-200" : "text-slate-300"}`}>
+            <WrapText className="h-4 w-4" />
+          </Button>
           {onOpenAIGenerate && !isFocusMode && (
             <Button
               variant="outline"
               size="sm"
               onClick={onOpenAIGenerate}
-              className="h-7 px-2.5 text-xs bg-primary/10 hover:bg-primary/20 text-primary border-primary/30"
+              className="h-8 rounded-lg border-violet-400/30 bg-violet-500/15 px-2 text-xs text-violet-200 hover:bg-violet-500/25 hover:text-violet-100"
               title="Generate code with AI assistance"
             >
               <Sparkles className="w-3.5 h-3.5 mr-1" />
@@ -156,7 +190,9 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
               variant="ghost"
               size="sm"
               onClick={onReset}
-              className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground hover:bg-[#333333]"
+              disabled={isRunning || isSubmitting || readOnly}
+              aria-label="Reset code"
+              className="h-8 rounded-lg px-2 text-xs text-slate-300 hover:bg-slate-700 hover:text-slate-100"
               title="Reset code to default template"
             >
               <RotateCcw className="w-3.5 h-3.5 mr-1" />
@@ -167,8 +203,9 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
           <Button
             variant="ghost"
             size="sm"
-            onClick={handleCopy}
-            className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground hover:bg-[#333333]"
+            onClick={() => void handleCopy()}
+            aria-label="Copy code"
+            className="h-8 rounded-lg px-2 text-xs text-slate-300 hover:bg-slate-700 hover:text-slate-100"
             title="Copy code"
           >
             {copied ? (
@@ -184,7 +221,8 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
               variant="ghost"
               size="sm"
               onClick={onToggleFocusMode}
-              className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground hover:bg-[#333333]"
+              aria-label={isFocusMode ? "Exit focus mode" : "Focus editor"}
+              className="h-8 rounded-lg px-2 text-xs text-slate-300 hover:bg-slate-700 hover:text-slate-100"
               title={isFocusMode ? "Exit Focus Mode" : "Maximize Editor (Focus Mode)"}
             >
               {isFocusMode ? (
@@ -207,7 +245,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
               size="sm"
               onClick={onRun}
               disabled={isRunning || isSubmitting}
-              className="h-7 px-3 text-xs bg-emerald-600 hover:bg-emerald-700 text-white border-0 font-medium"
+              className="h-8 rounded-lg border-0 bg-emerald-600 px-3 text-xs font-medium text-white hover:bg-emerald-700"
             >
               <Play className="w-3.5 h-3.5 mr-1 fill-current" />
               {isRunning ? "Running..." : "Run"}
@@ -220,7 +258,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
               size="sm"
               onClick={onSubmit}
               disabled={isRunning || isSubmitting}
-              className="h-7 px-3 text-xs font-semibold"
+              className="h-8 rounded-lg px-3 text-xs font-semibold"
             >
               {isSubmitting ? "Submitting..." : "Submit"}
             </Button>
@@ -229,18 +267,22 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
       </div>
 
       {/* Monaco Container */}
-      <div className="flex-1 w-full min-h-[300px]">
+      <div className="min-h-0 w-full flex-1">
         <Editor
           height="100%"
           language={monacoLanguage}
           value={code}
           onChange={(val) => onChange(val || "")}
           onMount={handleEditorDidMount}
-          theme="vs-dark"
+          beforeMount={editorTheme}
+          theme="preptrack-coding-lab"
           options={{
             readOnly,
-            fontSize: 13,
-            lineHeight: 20,
+            ariaLabel: "Coding Lab solution editor",
+            fontSize: 14,
+            lineHeight: 22,
+            padding: { top: 10, bottom: 10 },
+            wordWrap: wordWrap ? "on" : "off",
             fontFamily: "'Fira Code', 'JetBrains Mono', Consolas, monospace",
             minimap: { enabled: false },
             scrollBeyondLastLine: false,
@@ -256,22 +298,22 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
             smoothScrolling: true,
           }}
           loading={
-            <div className="flex items-center justify-center h-full text-muted-foreground text-xs font-mono">
-              Loading Monaco Editor...
+            <div className="flex h-full items-center justify-center gap-2 font-mono text-xs text-slate-300">
+              <Loader2 className="h-4 w-4 animate-spin text-violet-300" /> Loading editor…
             </div>
           }
         />
       </div>
 
       {/* Status Bar */}
-      <div className="flex items-center justify-between px-3 py-1 bg-[#007acc] text-white text-[11px] font-mono select-none">
-        <div className="flex items-center gap-3">
-          <span>PrepTrack Coding Environment</span>
-          <span className="opacity-80">UTF-8</span>
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-[#303b51] bg-[#1a2232] px-3 py-2 font-mono text-[11px] text-slate-300 select-none">
+        <div className="flex items-center gap-2">
+          <span>Ln {cursor.lineNumber}, Col {cursor.column}</span>
+          <span className="text-slate-500">·</span><span>{code.split("\n").length} lines</span>
         </div>
-        <div className="flex items-center gap-3">
-          <span>Spaces: 4</span>
-          <span className="uppercase">{language}</span>
+        <div className="flex items-center gap-2">
+          <span className="hidden sm:inline">UTF-8</span><span>Spaces: 4</span>
+          <span className="uppercase text-violet-300">{language}</span>
         </div>
       </div>
     </div>
