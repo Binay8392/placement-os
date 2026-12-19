@@ -11,7 +11,8 @@
     "preview": "vite preview",
     "test:preptrack-ai": "node --test tests/preptrack-ai.test.mjs",
     "test:war-room-cpp": "node --test tests/war-room-cpp.test.mjs",
-    "test:sql-academy": "node --test tests/sql-academy.test.mjs"
+    "test:sql-academy": "node --test tests/sql-academy.test.mjs",
+    "test:cloud-computing": "node --test tests/cloud-computing.test.mjs"
   },
   "dependencies": {
     "@bjorn3/browser_wasi_shim": "0.4.2",
