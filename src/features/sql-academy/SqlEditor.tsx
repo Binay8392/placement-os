@@ -3,7 +3,7 @@ import { Annotation, Compartment, EditorState, Prec, Transaction } from '@codemi
 import { EditorView, keymap, placeholder } from '@codemirror/view';
 import { basicSetup } from 'codemirror';
 import { SQLite, sql } from '@codemirror/lang-sql';
-import { acceptCompletion, startCompletion } from '@codemirror/autocomplete';
+import { acceptCompletion, completionStatus, startCompletion } from '@codemirror/autocomplete';
 import { indentWithTab, redo, redoDepth, undo, undoDepth } from '@codemirror/commands';
 import { openSearchPanel } from '@codemirror/search';
 import { oneDark } from '@codemirror/theme-one-dark';
@@ -51,7 +51,7 @@ export interface SqlEditorProps {
 }
 
 function ToolButton({label,children,onClick,disabled=false,pressed}:{label:string;children:ReactNode;onClick:()=>void;disabled?:boolean;pressed?:boolean}){
-  return <button type="button" aria-label={label} title={label} aria-pressed={pressed} disabled={disabled} onClick={onClick}
+  return <button type="button" aria-label={label} title={label} aria-pressed={pressed} disabled={disabled} onMouseDown={event=>event.preventDefault()} onClick={onClick}
     className={cn('inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-md px-2 text-xs font-medium text-slate-300 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 disabled:cursor-not-allowed disabled:opacity-35 sm:h-8',pressed&&'bg-cyan-400/15 text-cyan-200')}>
     {children}
   </button>;
@@ -150,6 +150,16 @@ export function SqlEditor(props:SqlEditorProps){
     try{await navigator.clipboard.writeText(editor.current?.state.doc.toString()??value);setCopied(true);setNotice('Query copied.');}
     catch{setNotice('Clipboard unavailable. Select the query and copy it manually.');}
   }
+  function suggest(){
+    const view=editor.current;
+    if(!view||latest.current.busy)return;
+    view.focus();
+    // Keep focus on the code during pointer toolbar interactions. On keyboard
+    // activation, allow CodeMirror's deferred blur cleanup to finish first.
+    requestAnimationFrame(()=>{
+      if(editor.current===view&&!latest.current.busy&&completionStatus(view.state)!=='active')startCompletion(view);
+    });
+  }
   function historyAction(action:typeof undo){
     const view=editor.current;
     if(view&&!latest.current.busy){action(view);focus();}
@@ -171,7 +181,7 @@ export function SqlEditor(props:SqlEditorProps){
       <ToolButton label="Redo" disabled={busy||history.redo===0} onClick={()=>historyAction(redo)}><Redo2 aria-hidden className="h-4 w-4"/></ToolButton>
       <span aria-hidden className="mx-1 h-5 w-px bg-white/10"/>
       <ToolButton label="Format SQL" disabled={busy||formatting||!value.trim()} onClick={()=>void formatQuery()}><AlignLeft aria-hidden className="h-4 w-4"/><span>{formatting?'Formatting…':'Format'}</span></ToolButton>
-      <ToolButton label="Show SQL suggestions" disabled={busy} onClick={()=>{const view=editor.current;if(view){view.focus();startCompletion(view);}}}><Sparkles aria-hidden className="h-4 w-4"/><span>Suggest</span><ChevronDown aria-hidden className="hidden h-3 w-3 sm:block"/></ToolButton>
+      <ToolButton label="Show SQL suggestions" disabled={busy} onClick={suggest}><Sparkles aria-hidden className="h-4 w-4"/><span>Suggest</span><ChevronDown aria-hidden className="hidden h-3 w-3 sm:block"/></ToolButton>
       <span aria-hidden className="mx-1 h-5 w-px bg-white/10"/>
       <ToolButton label="Find in query" onClick={()=>{if(editor.current)openSearchPanel(editor.current);}}><Search aria-hidden className="h-4 w-4"/><span className="hidden sm:inline">Find</span></ToolButton>
       <ToolButton label="Toggle word wrap" pressed={wrap} onClick={()=>setWrap(v=>!v)}><WrapText aria-hidden className="h-4 w-4"/><span className="hidden sm:inline">Wrap</span></ToolButton>
