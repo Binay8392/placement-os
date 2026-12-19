@@ -26,6 +26,27 @@ test('Every curriculum reference query passes on both real SQLite datasets',()=>
   assert.equal(result.passed,true,`${module.id}/${question.id}: ${JSON.stringify(result.checks||result.error)}`);
  }
 });
+test('Expanded bank is a complete beginner-to-advanced collection of at least 100 distinct exercises',()=>{
+ assert.ok(QUESTION_COUNT>=100);
+ assert.equal(QUESTION_COUNT,132);
+ assert.equal(new Set(ALL_QUESTIONS.map(({question})=>question.title)).size,QUESTION_COUNT);
+ assert.equal(new Set(ALL_QUESTIONS.map(({question})=>question.prompt)).size,QUESTION_COUNT);
+ for(const module of MODULES){
+  assert.ok(module.questions.length>=8,module.id);
+  for(const question of module.questions){
+   for(const field of ['title','prompt','hint','solution','explanation'])assert.ok(typeof question[field]==='string'&&question[field].trim(),question.id+'/'+field);
+   assert.ok(['Easy','Medium','Hard'].includes(question.difficulty),question.id);
+  }
+ }
+ for(const level of ['Foundation','Intermediate','Advanced'])assert.ok(ALL_QUESTIONS.filter(({module})=>module.level===level).length>=30);
+});
+test('Expanded questions reject mirrored self-joins, current prices, missing transaction and incomplete schema changes',()=>{
+ const get=id=>ALL_QUESTIONS.find(x=>x.question.id===id).question;
+ assert.equal(handleRequest(SQL,{kind:'check',question:get('j10'),sql:'SELECT a.name,b.name FROM employees a JOIN employees b ON a.department_id=b.department_id AND a.id<>b.id'}).passed,false);
+ assert.equal(handleRequest(SQL,{kind:'check',question:get('j8'),sql:'SELECT i.order_id,p.name,i.quantity,i.quantity*p.price FROM order_items i JOIN products p ON p.id=i.product_id'}).passed,false);
+ assert.equal(handleRequest(SQL,{kind:'check',question:get('d9'),sql:"BEGIN; UPDATE products SET price=price+100 WHERE category='Accessories';"}).passed,false);
+ assert.equal(handleRequest(SQL,{kind:'check',question:get('sc8'),sql:'CREATE TABLE practice_tasks(id INTEGER PRIMARY KEY,title TEXT NOT NULL);'}).passed,false);
+});
 test('All worked examples execute successfully',()=>{
  for(const module of MODULES){
   const result=handleRequest(SQL,{kind:'run',sql:module.example.sql});
