@@ -14,6 +14,7 @@ import { DataTable, SchemaView, VisualLesson } from '@/features/sql-academy/Visu
 import { executeSql } from '@/features/sql-academy/runner';
 import type { CheckProgress, Request, Response } from '@/features/sql-academy/engine';
 import { readSqlDraft, saveSqlDraft, MAX_SQL_LENGTH } from '@/features/sql-academy/editorDrafts';
+import { savePracticeDraft } from '@/features/github-sync/practiceArchive';
 import type { SqlEditorProps } from '@/features/sql-academy/SqlEditor';
 
 type View='learn'|'practice'|'playground';
@@ -236,6 +237,7 @@ function Academy({uid}:{uid:string}){
     const response=await executeSql(request,setCheckProgress);setResult(response);
     if(request.kind==='check'&&response.passed){
       const id=request.question.id;
+      savePracticeDraft(uid,'SQL',id,'sql',request.sql,progress.revealed.includes(id)?'Accepted (assisted)':'Accepted');
       setProgress(p=>p.solved.includes(id)?p:{...p,solved:[...p.solved,id],assisted:p.revealed.includes(id)?[...new Set([...p.assisted,id])]:p.assisted});
     }
    }finally{busyRef.current=false;setBusy(false);setCheckProgress(null);}
@@ -321,3 +323,4 @@ export default function SQLAcademyPage(){
  const {user}=useFirebaseAuth();
  return <Academy uid={user?.uid||'guest'} key={user?.uid||'guest'}/>;
 }
+

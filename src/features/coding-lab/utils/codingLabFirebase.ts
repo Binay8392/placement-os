@@ -35,7 +35,7 @@ export async function saveCodingAttempt(uid: string, attempt: AssessmentAttempt)
 /**
  * Retrieve user's previous assessment attempts ordered by completion date
  */
-export async function getUserCodingAttempts(uid: string, maxResults = 20): Promise<AssessmentAttempt[]> {
+export async function getUserCodingAttempts(uid: string, maxResults = 20, throwOnError = false): Promise<AssessmentAttempt[]> {
   if (!uid || uid === 'anonymous_student') return [];
   try {
     const q = query(codingAttemptsCol(uid), orderBy('completedAt', 'desc'), limit(maxResults));
@@ -43,6 +43,8 @@ export async function getUserCodingAttempts(uid: string, maxResults = 20): Promi
     return snap.docs.map((d) => d.data() as AssessmentAttempt);
   } catch (err) {
     console.warn('[CodingLab] Firestore attempt fetch fallback:', err);
+    if (throwOnError) throw err;
     return [];
   }
 }
+

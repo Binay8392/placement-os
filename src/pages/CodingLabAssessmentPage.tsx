@@ -1,3 +1,4 @@
+import { savePracticeDraft } from '@/features/github-sync/practiceArchive';
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { MOCK_ASSESSMENTS, getMockAssessment } from "@/features/coding-lab/data/mockAssessments";
@@ -28,6 +29,10 @@ import { useFirebaseAuth } from "@/hooks/useFirebaseAuth";
 import { saveCodingAttempt } from "@/features/coding-lab/utils/codingLabFirebase";
 
 export default function CodingLabAssessmentPage() {
+  const {user}=useFirebaseAuth();
+  return user?<Assessment key={user.uid} uid={user.uid}/>:null;
+}
+function Assessment({uid}:{uid:string}) {
   const navigate = useNavigate();
   const { toast } = useToast();
   const { user } = useFirebaseAuth();
@@ -40,7 +45,7 @@ export default function CodingLabAssessmentPage() {
   // Assessment flow states: "instructions" | "active" | "submitting"
   const [assessmentState, setAssessmentState] = useState<"instructions" | "active" | "submitting">(() => {
     // Check if an active attempt was stored
-    const existing = localStorage.getItem(`preptrack_active_assessment_${preset.id}`);
+    const existing = localStorage.getItem(`preptrack_active_assessment_${uid}:${preset.id}`);
     return existing ? "active" : "instructions";
   });
 
@@ -49,7 +54,7 @@ export default function CodingLabAssessmentPage() {
 
   // User drafted code per question
   const [answers, setAnswers] = useState<Record<string, string>>(() => {
-    const saved = localStorage.getItem(`preptrack_answers_${preset.id}`);
+    const saved = localStorage.getItem(`preptrack_answers_${uid}:${preset.id}`);
     if (saved) {
       try {
         return JSON.parse(saved);
@@ -87,11 +92,12 @@ export default function CodingLabAssessmentPage() {
   const handleCodeChange = (newCode: string) => {
     const updated = { ...answers, [currentProblem.id]: newCode };
     setAnswers(updated);
-    localStorage.setItem(`preptrack_answers_${preset.id}`, JSON.stringify(updated));
+    savePracticeDraft(uid,'Coding-Lab',currentProblem.id,currentProblem.language,newCode);
+    localStorage.setItem(`preptrack_answers_${uid}:${preset.id}`, JSON.stringify(updated));
   };
 
   const handleStartAssessment = () => {
-    localStorage.setItem(`preptrack_active_assessment_${preset.id}`, "true");
+    localStorage.setItem(`preptrack_active_assessment_${uid}:${preset.id}`, "true");
     setAssessmentState("active");
   };
 
@@ -222,9 +228,9 @@ export default function CodingLabAssessmentPage() {
       }
 
       // Clean up localStorage for this preset
-      localStorage.removeItem(`preptrack_active_assessment_${preset.id}`);
-      localStorage.removeItem(`preptrack_answers_${preset.id}`);
-      localStorage.removeItem(`preptrack_timer_${preset.id}`);
+      localStorage.removeItem(`preptrack_active_assessment_${uid}:${preset.id}`);
+      localStorage.removeItem(`preptrack_answers_${uid}:${preset.id}`);
+      localStorage.removeItem(`preptrack_timer_${uid}:${preset.id}`);
 
       // Redirect to detailed results page
       navigate(`/coding-lab/results/${attemptId}`);
@@ -497,3 +503,4 @@ export default function CodingLabAssessmentPage() {
     </div>
   );
 }
+
