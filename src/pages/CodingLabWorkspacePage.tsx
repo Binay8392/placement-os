@@ -1,3 +1,4 @@
+import { readPracticeDraft, savePracticeDraft } from '@/features/github-sync/practiceArchive';
 import React, { useState, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { PROBLEM_BANK } from "@/features/coding-lab/data/problemBank";
@@ -84,6 +85,10 @@ const EDGE_CASE_CHECKLIST_ITEMS = [
 ];
 
 export default function CodingLabWorkspacePage() {
+  const {user}=useFirebaseAuth();
+  return user?<Workspace key={user.uid} uid={user.uid}/>:null;
+}
+function Workspace({uid}:{uid:string}) {
   const location = useLocation();
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -104,7 +109,7 @@ export default function CodingLabWorkspacePage() {
   const [currentProblemIndex, setCurrentProblemIndex] = useState(0);
   const currentProblem: DebuggingProblem = problemList[currentProblemIndex] || problemList[0];
 
-  const [code, setCode] = useState(currentProblem.buggyCode);
+  const [code, setCode] = useState(()=>readPracticeDraft(uid,'Coding-Lab',currentProblem.id,currentProblem.language)??currentProblem.buggyCode);
   const [language, setLanguage] = useState<Language>(currentProblem.language);
   const [isRunning, setIsRunning] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -171,7 +176,7 @@ export default function CodingLabWorkspacePage() {
 
   // Sync code and stored states when problem changes
   useEffect(() => {
-    setCode(currentProblem.buggyCode);
+    setCode(readPracticeDraft(uid,'Coding-Lab',currentProblem.id,currentProblem.language)??currentProblem.buggyCode);
     setLanguage(currentProblem.language);
     setExecutionResult(null);
 
@@ -276,6 +281,7 @@ export default function CodingLabWorkspacePage() {
         language,
         userId: user?.uid,
       });
+      savePracticeDraft(uid,'Coding-Lab',currentProblem.id,language,code,'Coding Lab '+res.status);
       setExecutionResult(res);
       setMobileActiveTab("tests");
 
@@ -302,14 +308,23 @@ export default function CodingLabWorkspacePage() {
     }
   };
 
+  const handleCodeChange = (value:string) => {
+    setCode(value);
+    savePracticeDraft(uid,'Coding-Lab',currentProblem.id,language,value);
+  };
+  const handleLanguageChange = (next:Language) => {
+    setLanguage(next);
+    setCode(readPracticeDraft(uid,'Coding-Lab',currentProblem.id,next)??currentProblem.buggyCode);
+    setExecutionResult(null);
+  };
   const handleReset = () => {
-    setCode(currentProblem.buggyCode);
+    handleCodeChange(currentProblem.buggyCode);
     setExecutionResult(null);
     toast({ title: "Code reset to original buggy template" });
   };
 
   const handleInsertGeneratedCode = (newCode: string) => {
-    setCode(newCode);
+    handleCodeChange(newCode);
   };
 
   const browseFilteredProblems = React.useMemo(() => {
@@ -716,9 +731,9 @@ export default function CodingLabWorkspacePage() {
           >
             <CodeEditor
               code={code}
-              onChange={setCode}
+              onChange={handleCodeChange}
               language={language}
-              onLanguageChange={setLanguage}
+              onLanguageChange={handleLanguageChange}
               onRun={handleRun}
               onSubmit={handleSubmit}
               onReset={handleReset}
@@ -924,3 +939,4 @@ export default function CodingLabWorkspacePage() {
     </div>
   );
 }
+

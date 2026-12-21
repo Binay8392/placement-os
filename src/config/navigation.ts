@@ -16,6 +16,7 @@ import {
   Gamepad2,
   FileText,
   Heart,
+  Github,
   LayoutDashboard,
   Lightbulb,
   ListChecks,
@@ -49,6 +50,7 @@ export const NAVIGATION_SECTIONS: ProductNavSection[] = [
       { to: '/', label: 'Overview', description: 'Your placement command center', icon: LayoutDashboard },
       { to: '/daily-plan', label: 'Daily plan', description: 'Build a focused plan for today', icon: CalendarDays },
       { to: '/tasks', label: 'Task tracker', description: 'Organize and complete your work', icon: ListChecks },
+      { to: '/github-sync', label: 'GitHub Sync', description: 'Export your practice portfolio', icon: Github },
       { to: '/analytics', label: 'Analytics', description: 'Understand your progress', icon: BarChart3 },
     ],
   },
@@ -105,3 +107,4 @@ export function isNavItemActive(pathname: string, item: ProductNavItem) {
   if (item.to === '/') return pathname === '/';
   return pathname === item.to || Boolean(item.matchPrefix && pathname.startsWith(item.matchPrefix));
 }
+

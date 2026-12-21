@@ -1,3 +1,5 @@
+import { useFirebaseAuth } from '@/hooks/useFirebaseAuth';
+import { readPracticeRecords, savePracticeDraft } from '@/features/github-sync/practiceArchive';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle, ArrowLeft, ArrowRight, BookOpenCheck, CheckCircle2, ChevronRight, Code2,
@@ -697,6 +699,10 @@ function RunResultsPanel({ summary, running, runScope, progress, stale, compilin
 const fileExtensions: Record<CodeEditorLanguage, string> = { javascript: 'js', typescript: 'ts', python: 'py', java: 'java', cpp: 'cpp', c: 'c' };
 
 export default function CodeWarRoomPage() {
+  const {user}=useFirebaseAuth();
+  return user?<WarRoom uid={user.uid} key={user.uid}/>:null;
+}
+function WarRoom({uid}:{uid:string}) {
   const [query, setQuery] = useState('');
   const [categoryId, setCategoryId] = useState('all');
   const [companyId, setCompanyId] = useState('all');
@@ -714,8 +720,8 @@ export default function CodeWarRoomPage() {
   const [mobileTab, setMobileTab] = useState<'problem' | 'editor'>('problem');
   const [focusMode, setFocusMode] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
-  const [drafts, setDrafts] = useState<Record<string, string>>({});
-  const [solved, setSolved] = useState<Set<string>>(() => new Set());
+  const [drafts, setDrafts] = useState<Record<string, string>>(()=>Object.fromEntries(readPracticeRecords(uid).filter(r=>r.source==='War-Room').map(r=>[r.id+':'+r.language,r.code])));
+  const [solved, setSolved] = useState<Set<string>>(() => new Set(readPracticeRecords(uid).filter(r=>r.source==='War-Room'&&r.submitted?.status==='Accepted').map(r=>r.id)));
   const running = useRef(false);
 
   const filteredProblems = useMemo(() => {
@@ -784,6 +790,7 @@ export default function CodeWarRoomPage() {
   }
   function changeCode(value: string) {
     if (running.current) return;
+    savePracticeDraft(uid,'War-Room',selectedProblem.id,selectedLanguage,value);
     setDrafts(previous => previous[draftKey] === value ? previous : { ...previous, [draftKey]: value });
   }
   async function handleRun(scope: RunScope) {
@@ -845,7 +852,9 @@ export default function CodeWarRoomPage() {
         durationMs: Math.round(performance.now() - started), results,
       };
       setRunSummary(summary);
+      if(scope==='submit' && summary.passed!==summary.total) savePracticeDraft(uid,'War-Room',selectedProblem.id,selectedLanguage,code,'Submitted: '+summary.passed+'/'+summary.total+' cases');
       if (scope === 'submit' && summary.total > 0 && summary.passed === summary.total && !summary.review && !summary.errors && !summary.failed) {
+        savePracticeDraft(uid,'War-Room',selectedProblem.id,selectedLanguage,code,'Accepted');
         setSolved(previous => new Set(previous).add(selectedProblem.id));
       }
     } finally {
@@ -934,7 +943,7 @@ export default function CodeWarRoomPage() {
               <Button type="button" variant="ghost" size="icon" aria-label="Next problem" disabled={isRunning || selectedIndex >= CODE_WAR_ROOM_PROBLEMS.length - 1} onClick={() => chooseProblem(CODE_WAR_ROOM_PROBLEMS[selectedIndex + 1].id)}><ArrowRight className="h-4 w-4" /></Button>
             </div>
           </div>
-          <span className="hidden items-center gap-1.5 px-2 text-xs text-muted-foreground sm:flex"><CheckCircle2 className="h-3.5 w-3.5 text-success" /> Browser practice · drafts kept this session</span>
+          <span className="hidden items-center gap-1.5 px-2 text-xs text-muted-foreground sm:flex"><CheckCircle2 className="h-3.5 w-3.5 text-success" /> Browser practice · local drafts</span>
         </div>
 
         {!focusMode && <div className="grid grid-cols-2 gap-1 rounded-xl border border-border bg-muted/60 p-1 xl:hidden" role="group" aria-label="Workspace view">
@@ -1016,3 +1025,4 @@ export default function CodeWarRoomPage() {
     </div>
   );
 }
+
