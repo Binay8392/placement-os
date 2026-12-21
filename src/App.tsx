@@ -1,3 +1,4 @@
+import LearningActivityTracker from '@/features/learning-analytics/LearningActivityTracker';
 import { lazy, Suspense } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
@@ -92,6 +93,7 @@ function AppContent() {
   
   return (
     <AppShell>
+      <LearningActivityTracker />
       <Suspense fallback={<RouteLoading />}>
         <Routes>
           <Route path="/auth" element={<FirebaseAuthPage />} />

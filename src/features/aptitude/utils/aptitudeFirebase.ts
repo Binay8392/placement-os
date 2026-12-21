@@ -1,3 +1,5 @@
+import { recordActivity } from '@/features/learning-analytics/activityStore';
+import { aptitudeActivity } from '@/features/learning-analytics/adapters';
 import {
   doc,
   getDoc,
@@ -28,6 +30,7 @@ const aptitudeMetaDoc = (uid: string) => doc(firestore, 'users', uid, 'aptitudeM
 // ── Attempts ──────────────────────────────────────────────────────────────────
 
 export async function saveAptitudeAttempt(uid: string, attempt: AptitudeAttempt): Promise<void> {
+  recordActivity(uid,aptitudeActivity(attempt));
   await addDoc(aptitudeAttemptsCol(uid), { ...attempt, savedAt: serverTimestamp() });
 }
 
@@ -199,3 +202,4 @@ export function calculateStreak(practiceDates: string[]): number {
   }
   return streak;
 }
+

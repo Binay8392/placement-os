@@ -1,3 +1,5 @@
+import { recordActivity } from '@/features/learning-analytics/activityStore';
+import { codingActivity } from '@/features/learning-analytics/adapters';
 import {
   collection,
   doc,
@@ -19,6 +21,7 @@ const codingAttemptsCol = (uid: string) => collection(firestore, 'users', uid, '
  */
 export async function saveCodingAttempt(uid: string, attempt: AssessmentAttempt): Promise<void> {
   if (!uid || uid === 'anonymous_student') return;
+  recordActivity(uid,codingActivity(attempt));
   const docRef = doc(codingAttemptsCol(uid), attempt.id);
   await setDoc(
     docRef,
@@ -47,4 +50,5 @@ export async function getUserCodingAttempts(uid: string, maxResults = 20, throwO
     return [];
   }
 }
+
 

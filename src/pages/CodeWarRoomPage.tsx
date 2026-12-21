@@ -1,3 +1,4 @@
+import { recordActivity } from '@/features/learning-analytics/activityStore';
 import { useFirebaseAuth } from '@/hooks/useFirebaseAuth';
 import { readPracticeRecords, savePracticeDraft } from '@/features/github-sync/practiceArchive';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -852,6 +853,8 @@ function WarRoom({uid}:{uid:string}) {
         durationMs: Math.round(performance.now() - started), results,
       };
       setRunSummary(summary);
+      const accepted=summary.total>0&&summary.passed===summary.total&&!summary.review&&!summary.errors&&!summary.failed;
+      recordActivity(uid,{section:'war-room',kind:scope==='submit'?'practice':'run',item:selectedProblem.id,title:selectedProblem.title,attempted:scope==='submit'?1:0,correct:scope==='submit'&&!summary.review?(accepted?1:0):null,accepted:scope==='submit'&&accepted});
       if(scope==='submit' && summary.passed!==summary.total) savePracticeDraft(uid,'War-Room',selectedProblem.id,selectedLanguage,code,'Submitted: '+summary.passed+'/'+summary.total+' cases');
       if (scope === 'submit' && summary.total > 0 && summary.passed === summary.total && !summary.review && !summary.errors && !summary.failed) {
         savePracticeDraft(uid,'War-Room',selectedProblem.id,selectedLanguage,code,'Accepted');

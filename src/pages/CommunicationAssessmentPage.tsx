@@ -1,3 +1,5 @@
+import { recordActivity } from '@/features/learning-analytics/activityStore';
+import { communicationActivity } from '@/features/learning-analytics/adapters';
 import { useEffect, useRef, useState } from 'react';
 import { AudioLines, BookOpen, CheckCircle2, Clock3, Headphones, History, Mic, Shuffle, Volume2, Play, Square, RotateCcw, ListChecks, MessageSquare, BookText } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -252,6 +254,7 @@ function PracticeLab({ uid }: { uid: string }) {
     if(timerRef.current) clearInterval(timerRef.current); timerRef.current=null;setTimerMode('idle');
     setFeedback(result);setReviewRecording(false);setStatus('');
     const entry: Attempt={type:q.type,level,score:result.score,date:new Date().toISOString(),supported};
+    recordActivity(uid,communicationActivity(entry));
     const updated=[entry,...history].slice(0,300);
     setHistory(updated);setSessionAttempts(prev=>[...prev,entry]);
     try {localStorage.setItem(storageKey,JSON.stringify(updated));}catch {/* history remains in memory */}
@@ -343,3 +346,4 @@ export default function CommunicationAssessmentPage() {
   const {user}=useFirebaseAuth();
   return <PracticeLab key={user?.uid || 'guest'} uid={user?.uid || 'guest'}/>;
 }
+

@@ -1,3 +1,4 @@
+import { recordActivity } from '@/features/learning-analytics/activityStore';
 import React, { useState, useMemo, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
@@ -49,6 +50,9 @@ import { useStore } from "@/lib/store";
 import { useFirebaseAuth } from "@/hooks/useFirebaseAuth";
 
 export default function CapgeminiPrepPage() {
+ const {user}=useFirebaseAuth();return <CompanyPractice key={user?.uid??'guest'} uid={user?.uid??'guest'}/>;
+}
+function CompanyPractice({uid}:{uid:string}) {
   const navigate = useNavigate();
   const { toast } = useToast();
   const { user } = useFirebaseAuth();
@@ -61,8 +65,7 @@ export default function CapgeminiPrepPage() {
 
   // User answers state (questionId -> selectedOptionId)
   const [userAnswers, setUserAnswers] = useState<Record<string, string>>(() => {
-    const saved = localStorage.getItem("preptrack_capg_answers");
-    return saved ? JSON.parse(saved) : {};
+    try{const saved=localStorage.getItem("preptrack_capg_answers:"+uid);return saved?JSON.parse(saved):{};}catch{return {};}
   });
 
   // Expanded explanations state
@@ -71,7 +74,8 @@ export default function CapgeminiPrepPage() {
   const handleSelectAnswer = (questionId: string, optionId: string) => {
     const updated = { ...userAnswers, [questionId]: optionId };
     setUserAnswers(updated);
-    localStorage.setItem("preptrack_capg_answers", JSON.stringify(updated));
+    try{localStorage.setItem("preptrack_capg_answers:"+uid,JSON.stringify(updated));}catch{}
+    const q=CAPGEMINI_QUESTION_PACK.find(q=>q.id===questionId);if(q)recordActivity(uid,{section:"company",kind:"practice",item:q.id,title:q.title,attempted:1,correct:q.correctAnswer===optionId?1:0,assisted:!!expandedExplanations[questionId]||!!userAnswers[questionId]});
 
     // Automatically expand explanation after answering
     setExpandedExplanations((prev) => ({ ...prev, [questionId]: true }));
@@ -87,7 +91,7 @@ export default function CapgeminiPrepPage() {
   const handleResetProgress = () => {
     setUserAnswers({});
     setExpandedExplanations({});
-    localStorage.removeItem("preptrack_capg_answers");
+    try{localStorage.removeItem("preptrack_capg_answers:"+uid);}catch{}
     toast({ title: "Practice progress reset" });
   };
 
@@ -569,3 +573,4 @@ export default function CapgeminiPrepPage() {
     </div>
   );
 }
+

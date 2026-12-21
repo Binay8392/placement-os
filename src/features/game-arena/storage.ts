@@ -1,3 +1,5 @@
+import { recordActivity } from '@/features/learning-analytics/activityStore';
+import { gameActivity } from '@/features/learning-analytics/adapters';
 import {
   collection,
   doc,
@@ -67,6 +69,7 @@ export function saveGameAttemptLocal(attempt: GameResult) {
 }
 
 export async function syncGameAttempt(attempt: GameResult) {
+  recordActivity(attempt.userId,gameActivity(attempt));
   saveGameAttemptLocal(attempt);
   if (!attempt.userId) return;
 
@@ -158,3 +161,4 @@ export async function fetchRemoteRecentAttempts(userId?: string) {
     return [];
   }
 }
+
