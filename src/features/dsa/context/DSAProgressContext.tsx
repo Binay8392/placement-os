@@ -1,3 +1,5 @@
+import { recordActivity } from '@/features/learning-analytics/activityStore';
+import { videoActivity } from '@/features/learning-analytics/adapters';
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import type { DSAVideoProgress, DSAVideoStatus } from '../types';
 import {
@@ -100,6 +102,7 @@ export function DSAProgressProvider({ children }: { children: React.ReactNode })
         lastPositionSeconds: dur,
       };
 
+      recordActivity(uid,videoActivity(canonicalId,targetVid?.title??'DSA video lesson',Date.parse(now)));
       // 1. Optimistic UI update — updates React Context immediately (0ms)
       setAllProgress((prev) => ({
         ...prev,
@@ -266,3 +269,4 @@ export function useDSAProgressContext() {
   }
   return context;
 }
+

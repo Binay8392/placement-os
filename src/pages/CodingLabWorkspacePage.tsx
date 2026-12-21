@@ -1,3 +1,4 @@
+import { recordActivity } from '@/features/learning-analytics/activityStore';
 import { readPracticeDraft, savePracticeDraft } from '@/features/github-sync/practiceArchive';
 import React, { useState, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -247,6 +248,7 @@ function Workspace({uid}:{uid:string}) {
         language,
         testCases: testsToRun,
       });
+      recordActivity(uid,{section:'coding-lab',kind:'run',item:currentProblem.id,title:'Coding Lab public test run'});
       setExecutionResult(res);
       setMobileActiveTab("tests");
       if (res.status === "ACCEPTED") {
@@ -282,6 +284,7 @@ function Workspace({uid}:{uid:string}) {
         userId: user?.uid,
       });
       savePracticeDraft(uid,'Coding-Lab',currentProblem.id,language,code,'Coding Lab '+res.status);
+      recordActivity(uid,{section:'coding-lab',kind:'practice',item:currentProblem.id,title:'Coding Lab submission',attempted:1,correct:res.status==='ACCEPTED'?1:0,accepted:res.status==='ACCEPTED'});
       setExecutionResult(res);
       setMobileActiveTab("tests");
 

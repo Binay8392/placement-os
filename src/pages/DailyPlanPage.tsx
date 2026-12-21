@@ -1,3 +1,6 @@
+import { useFirebaseAuth } from '@/hooks/useFirebaseAuth';
+import { recordActivity } from '@/features/learning-analytics/activityStore';
+import { activityId,localDay } from '@/features/learning-analytics/activity';
 import { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import confetti from 'canvas-confetti';
@@ -11,6 +14,7 @@ import { HabitTrackerGrid } from '@/components/daily-planner/HabitTrackerGrid';
 import type { DailyTask } from '@/hooks/useDailyTasks';
 
 export default function DailyPlanPage() {
+  const {user}=useFirebaseAuth();
   const {
     tasks, addTask, toggleTask, deleteTask, editTask, clearCompleted, reorderTasks,
     completedCount, totalCount, progressPercent, focusScore, streak, allCompleted,
@@ -82,7 +86,7 @@ export default function DailyPlanPage() {
         >
           <TaskList
             tasks={tasks}
-            onToggle={toggleTask}
+            onToggle={(id)=>{if(tasks.some(t=>t.id===id&&!t.completed))recordActivity(user?.uid,{id:activityId('daily-task',id,localDay()),section:'planning',kind:'task',item:id,title:'Daily plan task completed'});toggleTask(id);}}
             onDelete={deleteTask}
             onEdit={handleEdit}
             onClearCompleted={clearCompleted}
@@ -104,3 +108,4 @@ export default function DailyPlanPage() {
     </div>
   );
 }
+

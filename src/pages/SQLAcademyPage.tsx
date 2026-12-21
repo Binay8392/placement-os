@@ -1,3 +1,6 @@
+import { recordActivity } from '@/features/learning-analytics/activityStore';
+import { activityId } from '@/features/learning-analytics/activity';
+import { useReadingActivity } from '@/features/learning-analytics/LearningActivityTracker';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowDownRight, ArrowLeft, ArrowRight, BookOpen, Check, CheckCircle2, ChevronRight, Code2,
@@ -195,6 +198,7 @@ function Academy({uid}:{uid:string}){
  const [moduleId,setModuleId]=useState(progress.lastModule);
  const module=MODULES.find(m=>m.id===moduleId)||MODULES[0];
  const [view,setView]=useState<View>('learn');
+ useReadingActivity(uid,'sql',module.id,module.title,view==='learn');
  const [questionId,setQuestionId]=useState(module.questions[0].id);
  const question=module.questions.find(q=>q.id===questionId)||module.questions[0];
  const [drafts,setDrafts]=useState<Record<string,string>>(()=>{
@@ -228,13 +232,15 @@ function Academy({uid}:{uid:string}){
  };
  const pickQuestion=(q:Question)=>{if(busyRef.current)return;setQuestionId(q.id);resetResult();};
  const changeView=(v:View)=>{if(busyRef.current)return;setView(v);resetResult();};
- const markQuiz=(id:string)=>setProgress(p=>p.quizzes.includes(id)?p:{...p,quizzes:[...p.quizzes,id]});
+ const markQuiz=(id:string)=>{recordActivity(uid,{id:activityId('sql-lesson',id),section:'sql',kind:'lesson',item:id,title:MODULES.find(m=>m.id===id)?.title??'SQL lesson quiz'});setProgress(p=>p.quizzes.includes(id)?p:{...p,quizzes:[...p.quizzes,id]});};
  const reveal=()=>{setSolution(true);setProgress(p=>p.revealed.includes(question.id)?p:{...p,revealed:[...p.revealed,question.id]});};
  const run=async(request:Request)=>{
    if(busyRef.current)return;
    busyRef.current=true;setBusy(true);setResult(null);setCheckProgress(request.kind==='check'?{kind:'progress',completed:0,total:SQL_TEST_CASE_COUNT}:null);
    try{
     const response=await executeSql(request,setCheckProgress);setResult(response);
+    if(request.kind==='check')recordActivity(uid,{section:'sql',kind:'practice',item:request.question.id,title:request.question.title,attempted:1,correct:response.passed===true?1:0,accepted:response.passed===true,assisted:progress.revealed.includes(request.question.id)});
+    if(request.kind==='run')recordActivity(uid,{section:'sql',kind:'run',item:request.question?.id??'playground',title:request.question?.title??'SQL query executed'});
     if(request.kind==='check'&&response.passed){
       const id=request.question.id;
       savePracticeDraft(uid,'SQL',id,'sql',request.sql,progress.revealed.includes(id)?'Accepted (assisted)':'Accepted');

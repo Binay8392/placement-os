@@ -1,3 +1,6 @@
+import { recordActivity } from '@/features/learning-analytics/activityStore';
+import { activityId } from '@/features/learning-analytics/activity';
+import { useFirebaseAuth } from '@/hooks/useFirebaseAuth';
 import { useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Loader2 } from 'lucide-react';
@@ -14,6 +17,11 @@ import InterviewAnalytics from '@/components/mock-interview/InterviewAnalytics';
 type Phase = 'setup' | 'instructions' | 'loading' | 'interview' | 'evaluating' | 'results';
 
 export default function MockInterviewPage() {
+  const {user}=useFirebaseAuth();
+  return <InterviewWorkspace key={user?.uid??'guest'}/>;
+}
+function InterviewWorkspace() {
+  const {user}=useFirebaseAuth();
   const [phase, setPhase] = useState<Phase>('setup');
   const [config, setConfig] = useState<InterviewConfig | null>(null);
   const [questions, setQuestions] = useState<InterviewQuestion[]>([]);
@@ -67,6 +75,7 @@ export default function MockInterviewPage() {
         scores: data.scores,
         feedback: data.feedback,
       };
+      recordActivity(user?.uid,{id:activityId('interview',interviewResult.id),section:'interview',kind:'test',item:interviewResult.id,title:'Mock interview completed',attempted:answers.length,score:interviewResult.scores.overall});
       saveInterviewResult(interviewResult);
       setResult(interviewResult);
       setPhase('results');
@@ -85,11 +94,12 @@ export default function MockInterviewPage() {
           topicsToRevise: [],
         },
       };
+      recordActivity(user?.uid,{id:activityId('interview',fallbackResult.id),section:'interview',kind:'test',item:fallbackResult.id,title:'Mock interview · evaluation unavailable',attempted:answers.length});
       saveInterviewResult(fallbackResult);
       setResult(fallbackResult);
       setPhase('results');
     }
-  }, [config]);
+  }, [config,user?.uid]);
 
   const resetInterview = () => {
     setPhase('setup');
@@ -142,3 +152,4 @@ export default function MockInterviewPage() {
     </div>
   );
 }
+

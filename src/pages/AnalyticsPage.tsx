@@ -1,442 +1,89 @@
-import { useMemo, useEffect, useState } from 'react';
-import { useStore, getStudyTimeForPeriod, getTodayString, calculateStreak } from '@/lib/store';
-import { cn } from '@/lib/utils';
-import { motion } from 'framer-motion';
-import { 
-  TrendingUp, Target, Flame, BookOpen, Code2, Brain,
-  CheckCircle2, Clock, Zap, BarChart3, ListChecks
-} from 'lucide-react';
-import { 
-  AreaChart, Area, XAxis, YAxis, ResponsiveContainer,
-  BarChart, Bar, Cell, PieChart, Pie, RadialBarChart, RadialBar,
-  LineChart, Line
-} from 'recharts';
-import { ProgressRing } from '@/components/ProgressRing';
+import { useMemo,useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Activity as Pulse,ArrowUpRight,BarChart3,BookOpen,CheckCircle2,Clock3,Cloud,CloudOff,Code2,Flame,RefreshCw,Target,TrendingUp,Zap,CalendarDays,GraduationCap,Database,Gamepad2,MessageSquare,Mic,Brain,ListChecks,Timer } from 'lucide-react';
+import { Bar,BarChart,CartesianGrid,ResponsiveContainer,Tooltip,XAxis,YAxis } from 'recharts';
+import { useFirebaseAuth } from '@/hooks/useFirebaseAuth';
+import { SECTION_INFO,dailySeries,periodActivities,readiness,summarize,type Section,type Period,type Activity } from '@/features/learning-analytics/activity';
+import { useAnalyticsData,flushActivity } from '@/features/learning-analytics/sync';
 
-function formatDuration(seconds: number): string {
-  const hours = Math.floor(seconds / 3600);
-  const mins = Math.floor((seconds % 3600) / 60);
-  if (hours > 0) return `${hours}h ${mins}m`;
-  return `${mins}m`;
+const icons={sql:Database,cloud:Cloud,'war-room':Code2,'coding-lab':Code2,dsa:Brain,aptitude:Target,communication:Mic,games:Gamepad2,interview:MessageSquare,company:GraduationCap,'ai-tutor':Zap,planning:ListChecks,focus:Timer,other:BookOpen};
+const panel='rounded-2xl border border-border bg-card shadow-sm';
+const duration=(s:number)=>s>=3600?Math.floor(s/3600)+'h '+Math.floor(s%3600/60)+'m':s>=60?Math.floor(s/60)+'m':s>0?s+'s':'0m';
+const number=(n:number)=>n.toLocaleString();
+const dateLabel=(d:string)=>new Date(d+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'});
+const eventLabel=(r:Activity)=>r.kind==='solved'?'Previously solved':r.kind==='read'?'Reading activity':r.kind==='lesson'?'Lesson completed':r.kind==='focus'?'Focus session':r.kind==='run'?'Code executed':r.kind==='task'?'Task completed':r.kind==='habit'?'Habit logged':r.kind==='manual'?'Progress updated':r.assisted?'Assisted practice':r.accepted?'Accepted':r.kind==='test'?'Assessment completed':'Practice attempt';
+function Metric({label,value,detail,Icon,color}:{label:string;value:string;detail:string;Icon:typeof Target;color:string}){
+ return <div className={panel+' p-4 sm:p-5 min-w-0'}><div className="flex items-center gap-2 text-sm text-muted-foreground"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg" style={{color,backgroundColor:color+'18'}}><Icon className="h-4 w-4"/></span>{label}</div><p className="mt-3 text-3xl sm:text-4xl font-bold tracking-tight tabular-nums">{value}</p><p className="mt-1 text-xs text-muted-foreground">{detail}</p></div>;
+}
+function SectionCard({s}:{s:ReturnType<typeof summarize>['perSection'][number]}){
+ const info=SECTION_INFO[s.section],Icon=icons[s.section];
+ const has=s.events>0;
+ return <Link to={info.path} className={panel+' group block min-w-0 p-4 transition-colors hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary'}>
+ <div className="flex items-center gap-3"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl" style={{color:info.color,backgroundColor:info.color+'18'}}><Icon className="h-5 w-5"/></span><div className="min-w-0 flex-1"><h3 className="font-semibold leading-tight">{info.label}</h3><p className="mt-1 text-xs text-muted-foreground">{has?s.activeDays?number(s.activeDays)+' active days':'Saved progress':'No activity yet'}</p></div><ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground group-hover:text-primary"/></div>
+ <div className="mt-4 grid grid-cols-3 gap-2 border-t border-border pt-3 text-center">
+ <div><p className="font-semibold tabular-nums">{duration(s.seconds)}</p><p className="text-[11px] text-muted-foreground">Active time</p></div>
+ <div><p className="font-semibold tabular-nums">{s.questions||s.attempts||s.runs?number(s.questions||s.attempts||s.runs):'0'}</p><p className="text-[11px] text-muted-foreground">{s.questions?'Answered':s.attempts?'Attempts':s.runs?'Runs':'Attempts'}</p></div>
+ <div><p className="font-semibold tabular-nums">{s.accuracy===null?number(s.solved||s.lessons||s.read||s.tasks):s.accuracy+'%'}</p><p className="text-[11px] text-muted-foreground">{s.accuracy!==null?'Accuracy':s.solved?'Solved':s.lessons?'Lessons':s.read?'Read':s.tasks?'Tasks':'Progress'}</p></div>
+ </div>
+ {has&&<p className="mt-3 text-xs text-muted-foreground">{[s.solved?number(s.solved)+' solved':'',s.lessons?number(s.lessons)+' lessons':'',s.read?number(s.read)+' reading topics':'',s.runs?number(s.runs)+' runs':'',s.tasks?number(s.tasks)+' tasks':''].filter(Boolean).join(' · ')||'Activity recorded'}</p>}
+ </Link>;
 }
 
-function getLastNDays(n: number): string[] {
-  const days = [];
-  for (let i = n - 1; i >= 0; i--) {
-    const date = new Date();
-    date.setDate(date.getDate() - i);
-    days.push(date.toISOString().split('T')[0]);
-  }
-  return days;
+function LearningDashboard({uid}:{uid:string}){
+ const {rows,pending,syncLabel,syncing,confirmed}=useAnalyticsData(uid);
+ const [period,setPeriod]=useState<Period>('all');
+ const [metric,setMetric]=useState<'minutes'|'attempts'>('minutes');
+ const [filter,setFilter]=useState<'all'|Section>('all');
+ const selected=useMemo(()=>periodActivities(rows,period),[rows,period]);
+ const summary=useMemo(()=>summarize(selected),[selected]);
+ const lifetime=useMemo(()=>summarize(rows),[rows]);
+ const index=useMemo(()=>readiness(rows),[rows]);
+ const days=useMemo(()=>dailySeries(rows,period===7?7:30),[rows,period]);
+ const heat=useMemo(()=>dailySeries(rows,28),[rows]);
+ const recent=selected.filter(r=>r.kind!=='active'&&(filter==='all'||r.section===filter)).slice(0,15);
+ const undated=rows.filter(r=>r.at===null).length;
+ const coverage=summary.perSection.filter(s=>s.events>0).length;
+ const topSections=summary.perSection.filter(s=>s.seconds>0).sort((a,b)=>b.seconds-a.seconds);
+ const maxSeconds=Math.max(1,...topSections.map(s=>s.seconds));
+ return <main className="mx-auto max-w-[1680px] min-w-0 space-y-5 px-3 py-4 pb-24 sm:px-6 lg:py-6">
+ <header className="relative overflow-hidden rounded-3xl border border-indigo-400/20 bg-[#11192b] px-5 py-6 text-slate-100 sm:px-8 sm:py-8">
+ <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(109,81,255,.34),transparent_62%)]"/>
+ <div className="relative flex flex-col gap-5 xl:flex-row xl:items-center xl:justify-between">
+ <div className="min-w-0"><div className="mb-3 flex items-center gap-2 text-xs font-medium text-indigo-200"><Pulse className="h-4 w-4"/> Your learning intelligence</div><h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Analytics Dashboard</h1><p className="mt-2 max-w-xl text-sm leading-relaxed text-slate-300">Every practice attempt, lesson, and focused study session in one account-specific view.</p><div className="mt-4 flex flex-wrap items-center gap-2 text-xs"><span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1.5"><span className={'h-2 w-2 rounded-full '+(confirmed?'bg-emerald-400':'bg-amber-400')}/>{syncLabel}</span><button type="button" disabled={syncing} onClick={()=>void flushActivity(uid)} className="flex items-center gap-1.5 rounded-full border border-white/15 px-3 py-1.5 hover:bg-white/10 disabled:opacity-60"><RefreshCw className={'h-3 w-3 '+(syncing?'animate-spin':'')}/>{syncing?'Syncing':'Sync now'}</button></div></div>
+ <div className="flex items-center gap-4 rounded-2xl border border-white/10 bg-white/5 p-4 xl:min-w-[325px]">
+ <div className="grid h-24 w-24 shrink-0 place-items-center rounded-full" style={{background:'conic-gradient(#8b82ff '+index.total+'%,rgba(255,255,255,.09) 0)'}}><div className="grid h-[82px] w-[82px] place-content-center rounded-full bg-[#172039] text-center"><span className="text-3xl font-bold tabular-nums">{index.total}</span><span className="text-xs text-slate-400">/ 100</span></div></div><div><p className="text-sm text-slate-300">Preparation index</p><p className="mt-1 font-semibold">{index.total>=75?'Strong coverage':index.total>=35?'Building momentum':'Getting started'}</p><p className="mt-1 max-w-[190px] text-xs text-slate-400">Practice coverage, not a hiring prediction.</p></div></div>
+ </div></header>
+ <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-semibold">Your progress</h2><p className="text-xs text-muted-foreground">{coverage} of {summary.perSection.length} learning areas active in this period</p></div><div className="flex rounded-xl border border-border bg-card p-1 text-xs sm:text-sm" aria-label="Analytics date range">{([[7,'7 days'],[30,'30 days'],['all','All time']] as const).map(([p,label])=><button key={p} type="button" aria-pressed={p===period} onClick={()=>setPeriod(p)} className={'rounded-lg px-3 py-2 transition-colors '+(p===period?'bg-primary text-primary-foreground':'text-muted-foreground hover:bg-muted')}>{label}</button>)}</div></div>
+ <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+ <Metric label="Study time" value={duration(summary.seconds)} detail="Active page time + focus timer" Icon={Clock3} color="#38bdf8"/>
+ <Metric label="Questions answered" value={number(summary.questions)} detail={number(summary.attempts)+' practice / test attempts'} Icon={Target} color="#a78bfa"/>
+ <Metric label="Problems solved" value={number(summary.solved)} detail="Unique accepted problem IDs" Icon={CheckCircle2} color="#34d399"/>
+ <Metric label="Accuracy" value={summary.graded?Math.round(summary.correct/summary.graded*100)+'%':'—'} detail={summary.graded?summary.correct+' correct / '+summary.graded+' graded':'No independent graded attempts yet'} Icon={TrendingUp} color="#fbbf24"/>
+ </div>
+ <div className="grid gap-3 md:grid-cols-3">
+ <Metric label="Learning activity" value={number(summary.read+summary.lessons)} detail={summary.read+' topics read · '+summary.lessons+' lessons completed'} Icon={BookOpen} color="#22d3ee"/>
+ <Metric label="Current streak" value={lifetime.streak+' days'} detail={'Best: '+lifetime.longest+' days · lifetime'} Icon={Flame} color="#fb923c"/>
+ <Metric label="Tasks completed" value={number(summary.tasks)} detail={summary.activeDays+' active days in this period'} Icon={ListChecks} color="#818cf8"/>
+ </div>
+ {undated>0&&<div className="rounded-xl border border-sky-500/25 bg-sky-500/5 px-4 py-3 text-xs leading-relaxed text-muted-foreground"><span className="font-medium text-foreground">{undated} older progress records recovered.</span> Their original dates are unknown, so they appear in All time totals but not in streaks or daily charts.</div>}
+ <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
+ <section className={panel+' min-w-0 p-4 sm:p-5'}><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="flex items-center gap-2 font-semibold"><BarChart3 className="h-4 w-4 text-primary"/> Learning trend</h2><p className="mt-1 text-xs text-muted-foreground">Last {days.length} days · dated activity</p></div><div className="flex rounded-lg border border-border p-1 text-xs">{(['minutes','attempts'] as const).map(m=><button type="button" key={m} aria-pressed={metric===m} onClick={()=>setMetric(m)} className={'rounded-md px-3 py-1.5 '+(metric===m?'bg-primary/15 text-primary font-medium':'text-muted-foreground')}>{m==='minutes'?'Study time':'Attempts'}</button>)}</div></div>
+ <div className="mt-5 h-[245px] min-w-0" role="img" aria-label={metric==='minutes'?'Daily study minutes chart':'Daily attempt chart'}><ResponsiveContainer width="100%" height="100%"><BarChart data={days} margin={{top:8,left:-18,right:4,bottom:0}}><CartesianGrid vertical={false} stroke="hsl(var(--border))" strokeDasharray="3 4"/><XAxis dataKey="day" tickFormatter={dateLabel} tick={{fontSize:10,fill:'hsl(var(--muted-foreground))'}} axisLine={false} tickLine={false} minTickGap={20}/><YAxis allowDecimals={false} tick={{fontSize:11,fill:'hsl(var(--muted-foreground))'}} axisLine={false} tickLine={false}/><Tooltip labelFormatter={(d)=>dateLabel(String(d))} cursor={{fill:'hsl(var(--muted))',opacity:.6}} contentStyle={{background:'hsl(var(--card))',color:'hsl(var(--foreground))',border:'1px solid hsl(var(--border))',borderRadius:12,fontSize:12}}/><Bar name={metric==='minutes'?'Minutes':'Attempts'} dataKey={metric} fill={metric==='minutes'?'#8b79f6':'#2dd4bf'} radius={[4,4,0,0]} maxBarSize={24}/></BarChart></ResponsiveContainer></div>
+ <div className="mt-4 border-t border-border pt-4"><div className="flex items-center justify-between gap-2"><h3 className="flex items-center gap-2 text-sm font-medium"><CalendarDays className="h-4 w-4 text-primary"/> Last 28 days</h3><span className="text-xs text-muted-foreground">Activity intensity</span></div><div className="mt-3 grid grid-cols-14 gap-1.5 sm:gap-2" style={{gridTemplateColumns:'repeat(14,minmax(0,1fr))'}}>{heat.map(d=><div key={d.day} title={dateLabel(d.day)+': '+duration(d.seconds)+' · '+d.attempts+' attempts'} aria-label={dateLabel(d.day)+': '+d.activities+' activity records'} className={'aspect-square rounded-[4px] border border-border/70 '+(d.activities===0?'bg-muted':d.seconds>=1800||d.attempts>=5?'bg-emerald-500':d.seconds>=600||d.attempts>=2?'bg-emerald-500/70':'bg-emerald-500/35')}/>)}</div></div>
+ </section>
+ <section className={panel+' p-4 sm:p-5'}><h2 className="flex items-center gap-2 font-semibold"><Target className="h-4 w-4 text-primary"/> Preparation breakdown</h2><p className="mt-1 text-xs text-muted-foreground">All-time practice coverage and recent consistency</p><div className="mt-6 space-y-5">{index.breakdown.map(b=><div key={b.name}><div className="flex items-center justify-between text-sm"><span>{b.name} <span className="text-xs text-muted-foreground">({b.weight}% weight)</span></span><span className="font-semibold tabular-nums">{b.value}%</span></div><div role="progressbar" aria-label={b.name} aria-valuenow={b.value} aria-valuemin={0} aria-valuemax={100} className="mt-2 h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-gradient-to-r from-violet-500 to-cyan-400 transition-all" style={{width:b.value+'%'}}/></div></div>)}</div><p className="mt-5 text-xs leading-relaxed text-muted-foreground">Based on completed problems, graded quizzes, lesson milestones, interview practice and active days. Coding Lab metrics use its current grader; some exercises may use simulated results.</p></section>
+ </div>
+ <div><h2 className="text-lg font-semibold">Progress by learning area</h2><p className="mt-1 text-xs text-muted-foreground">Open any section to continue where you practise or study.</p></div>
+ <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">{summary.perSection.map(s=><SectionCard key={s.section} s={s}/>)}</div>
+ <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
+ <section className={panel+' p-5'}><h2 className="font-semibold">Study time distribution</h2><p className="mt-1 text-xs text-muted-foreground">Time spent in each learning area</p>{!topSections.length?<p className="mt-8 rounded-xl bg-muted/50 p-4 text-sm text-muted-foreground">Start practising or reading to see your study time here.</p>:<div className="mt-5 space-y-4">{topSections.map(s=><div key={s.section}><div className="flex items-center justify-between gap-3 text-sm"><span>{SECTION_INFO[s.section].label}</span><span className="shrink-0 font-medium tabular-nums">{duration(s.seconds)}</span></div><div className="mt-2 h-2 rounded-full bg-muted"><div className="h-full rounded-full" style={{width:s.seconds/maxSeconds*100+'%',background:SECTION_INFO[s.section].color}}/></div></div>)}</div>}</section>
+ <section className={panel+' p-5 min-w-0'}><div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="font-semibold">Activity history</h2><p className="mt-1 text-xs text-muted-foreground">Latest completed learning actions</p></div><select aria-label="Filter activity by learning area" value={filter} onChange={e=>setFilter(e.target.value as 'all'|Section)} className="max-w-full rounded-lg border border-border bg-background p-2 text-xs"><option value="all">All areas</option>{summary.perSection.map(s=><option key={s.section} value={s.section}>{SECTION_INFO[s.section].label}</option>)}</select></div>
+ {!recent.length?<p className="mt-6 rounded-xl bg-muted/50 p-4 text-sm text-muted-foreground">No completed actions for this filter yet. Your practice and learning progress will appear here automatically.</p>:<ul className="mt-4 divide-y divide-border">{recent.map(r=><li key={r.id} className="flex items-center gap-3 py-3"><div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg" style={{background:SECTION_INFO[r.section].color+'20',color:SECTION_INFO[r.section].color}}><Pulse className="h-4 w-4"/></div><div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{r.title}</p><p className="text-xs text-muted-foreground">{SECTION_INFO[r.section].label} · {eventLabel(r)} · {r.day?dateLabel(r.day):'Date unknown'}</p></div><p className="shrink-0 text-xs font-medium tabular-nums">{r.score!==null?r.score+'%':r.correct!==null&&r.attempted?r.correct+'/'+r.attempted:r.kind==='focus'?duration(r.seconds):''}</p></li>)}</ul>}
+ </section></div>
+ <p className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">{confirmed?<Cloud className="h-4 w-4 shrink-0"/>:<CloudOff className="h-4 w-4 shrink-0"/>}Analytics records activity metadata only, not your code, audio, interview answers or chats. Foreground study time pauses when the tab is hidden or idle for two minutes. Recent account history is imported when available. {pending>0?'Unsynced records remain on this browser and retry automatically.':''}</p>
+ </main>;
 }
-
-function AnimatedCounter({ value, suffix = '' }: { value: number; suffix?: string }) {
-  const [display, setDisplay] = useState(0);
-  useEffect(() => {
-    const duration = 1000;
-    const start = performance.now();
-    const animate = (now: number) => {
-      const elapsed = now - start;
-      const progress = Math.min(elapsed / duration, 1);
-      setDisplay(Math.round(progress * value));
-      if (progress < 1) requestAnimationFrame(animate);
-    };
-    requestAnimationFrame(animate);
-  }, [value]);
-  return <>{display}{suffix}</>;
-}
-
-function getReadinessLabel(score: number) {
-  if (score >= 86) return { text: 'Highly Placement Ready', color: 'text-success' };
-  if (score >= 71) return { text: 'Placement Ready', color: 'text-success' };
-  if (score >= 51) return { text: 'Placement Ready Soon', color: 'text-warning' };
-  if (score >= 31) return { text: 'Improving', color: 'text-warning' };
-  return { text: 'Beginner', color: 'text-destructive' };
-}
-
-export default function AnalyticsPage() {
-  const { studySessions, habits, dsaTopics, aptitudeTopics, trackedTasks, leetCodeProgress, dailyActivities } = useStore();
-  const today = getTodayString();
-
-  const studyChartData = useMemo(() => {
-    const last7Days = getLastNDays(7);
-    return last7Days.map((date) => {
-      const dayName = new Date(date).toLocaleDateString('en-US', { weekday: 'short' });
-      const daySessions = studySessions.filter((s) => s.date === date);
-      const totalMins = Math.round(daySessions.reduce((acc, s) => acc + s.duration, 0) / 60);
-      return { day: dayName, minutes: totalMins, date };
-    });
-  }, [studySessions]);
-
-  const categoryData = useMemo(() => {
-    const weekSessions = getStudyTimeForPeriod(studySessions, 7);
-    const categories = {
-      dsa: { name: 'DSA', time: 0, color: 'hsl(var(--primary))' },
-      aptitude: { name: 'Aptitude', time: 0, color: 'hsl(var(--success))' },
-      'core-cs': { name: 'Core CS', time: 0, color: 'hsl(var(--warning))' },
-      development: { name: 'Dev', time: 0, color: 'hsl(var(--destructive))' },
-    };
-    weekSessions.forEach((s) => {
-      if (categories[s.category]) categories[s.category].time += s.duration;
-    });
-    return Object.values(categories).map((c) => ({ ...c, minutes: Math.round(c.time / 60) }));
-  }, [studySessions]);
-
-  const habitStats = useMemo(() => {
-    const goodHabits = habits.filter((h) => h.type === 'good');
-    const last7Days = getLastNDays(7);
-    let totalPossible = 0, totalCompleted = 0;
-    goodHabits.forEach((habit) => {
-      last7Days.forEach((date) => { totalPossible++; if (habit.completedDates.includes(date)) totalCompleted++; });
-    });
-    const successRate = totalPossible > 0 ? Math.round((totalCompleted / totalPossible) * 100) : 0;
-    const avgStreak = goodHabits.length > 0 ? Math.round(goodHabits.reduce((acc, h) => acc + h.streak, 0) / goodHabits.length) : 0;
-    return { successRate, avgStreak, totalHabits: goodHabits.length };
-  }, [habits]);
-
-  const dsaStats = useMemo(() => {
-    const mastered = dsaTopics.filter((t) => t.status === 'mastered').length;
-    const inProgress = dsaTopics.filter((t) => t.status === 'in-progress').length;
-    const notStarted = dsaTopics.filter((t) => t.status === 'not-started').length;
-    const totalQuestions = dsaTopics.reduce((acc, t) => acc + t.questionsSolved, 0);
-    return { mastered, inProgress, notStarted, total: dsaTopics.length, progress: Math.round((mastered / dsaTopics.length) * 100), totalQuestions };
-  }, [dsaTopics]);
-
-  const aptitudeStats = useMemo(() => {
-    const sections = { quantitative: { attempted: 0, correct: 0 }, logical: { attempted: 0, correct: 0 }, verbal: { attempted: 0, correct: 0 } };
-    aptitudeTopics.forEach((t) => { sections[t.section].attempted += t.attempted; sections[t.section].correct += t.correct; });
-    const totalAttempted = aptitudeTopics.reduce((acc, t) => acc + t.attempted, 0);
-    const totalCorrect = aptitudeTopics.reduce((acc, t) => acc + t.correct, 0);
-    return {
-      sections: Object.entries(sections).map(([name, stats]) => ({
-        name: name.charAt(0).toUpperCase() + name.slice(1), accuracy: stats.attempted > 0 ? Math.round((stats.correct / stats.attempted) * 100) : 0, attempted: stats.attempted,
-      })),
-      totalAttempted,
-      overallAccuracy: totalAttempted > 0 ? Math.round((totalCorrect / totalAttempted) * 100) : 0,
-    };
-  }, [aptitudeTopics]);
-
-  // Task stats
-  const taskStats = useMemo(() => {
-    const total = trackedTasks.length;
-    const completed = trackedTasks.filter(t => t.status === 'Completed').length;
-    const pending = total - completed;
-    const byCategory = trackedTasks.reduce((acc, t) => { acc[t.category] = (acc[t.category] || 0) + (t.status === 'Completed' ? 1 : 0); return acc; }, {} as Record<string, number>);
-    return { total, completed, pending, percentage: total > 0 ? Math.round((completed / total) * 100) : 0, byCategory };
-  }, [trackedTasks]);
-
-  // Streak
-  const streak = useMemo(() => calculateStreak(dailyActivities), [dailyActivities]);
-
-  // Weekly task progress
-  const weeklyTaskData = useMemo(() => {
-    const last7Days = getLastNDays(7);
-    return last7Days.map(date => {
-      const dayName = new Date(date).toLocaleDateString('en-US', { weekday: 'short' });
-      const completed = trackedTasks.filter(t => t.completionDate === date).length;
-      return { day: dayName, completed };
-    });
-  }, [trackedTasks]);
-
-  // PLACEMENT READINESS SCORE (Module 2)
-  const readinessScore = useMemo(() => {
-    // Coding Score (40%)
-    const codingTasks = trackedTasks.filter(t => t.status === 'Completed' && t.category === 'Coding');
-    const codingPoints = codingTasks.reduce((acc, t) => acc + (t.difficulty === 'Easy' ? 1 : t.difficulty === 'Medium' ? 2 : 3), 0);
-    const lcPoints = leetCodeProgress.easySolved * 1 + leetCodeProgress.mediumSolved * 2 + leetCodeProgress.hardSolved * 3;
-    const codingScore = Math.min(Math.round(((codingPoints + lcPoints) / 100) * 100), 100);
-
-    // Aptitude Score (20%)
-    const aptitudeScore = aptitudeStats.overallAccuracy;
-
-    // CS Fundamentals Score (20%)
-    const csTasks = trackedTasks.filter(t => t.status === 'Completed' && t.category === 'CS Fundamentals');
-    const csScore = Math.min(csTasks.length * 8, 100);
-
-    // Consistency Score (10%)
-    const consistencyScore = Math.min(streak.current * 10, 100);
-
-    // Interview Prep Score (10%)
-    const interviewTasks = trackedTasks.filter(t => t.status === 'Completed' && t.category === 'Interview');
-    const interviewScore = Math.min(interviewTasks.length * 10, 100);
-
-    const total = Math.round(
-      codingScore * 0.4 + aptitudeScore * 0.2 + csScore * 0.2 + consistencyScore * 0.1 + interviewScore * 0.1
-    );
-
-    return {
-      total,
-      label: getReadinessLabel(total),
-      breakdown: [
-        { name: 'Coding', value: codingScore, weight: '40%', color: 'hsl(var(--primary))' },
-        { name: 'Aptitude', value: aptitudeScore, weight: '20%', color: 'hsl(var(--success))' },
-        { name: 'CS Fund.', value: csScore, weight: '20%', color: 'hsl(var(--warning))' },
-        { name: 'Consistency', value: consistencyScore, weight: '10%', color: 'hsl(var(--accent))' },
-        { name: 'Interview', value: interviewScore, weight: '10%', color: 'hsl(var(--destructive))' },
-      ],
-    };
-  }, [trackedTasks, leetCodeProgress, aptitudeStats, streak]);
-
-  const radialData = [{ name: 'Readiness', value: readinessScore.total, fill: 'url(#readinessGradient)' }];
-
-  return (
-    <div className="min-h-screen pb-24 md:pb-8">
-      <header className="px-4 pt-6 pb-4 safe-top">
-        <h1 className="text-2xl font-bold flex items-center gap-2">
-          <BarChart3 className="w-6 h-6 text-primary" />
-          Analytics Dashboard
-        </h1>
-        <p className="text-muted-foreground text-sm">Your placement intelligence overview</p>
-      </header>
-
-      <main className="px-4 space-y-6">
-        {/* Placement Readiness Score - Hero */}
-        <motion.section initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
-          className="bg-card border border-border rounded-2xl p-5">
-          <div className="flex flex-col sm:flex-row items-center gap-5">
-            <div className="relative w-32 h-32 shrink-0">
-              <ProgressRing progress={readinessScore.total} size={128} strokeWidth={12}>
-                <div className="text-center">
-                  <p className="text-3xl font-bold"><AnimatedCounter value={readinessScore.total} /></p>
-                  <p className="text-[10px] text-muted-foreground">/100</p>
-                </div>
-              </ProgressRing>
-            </div>
-            <div className="flex-1">
-              <h2 className="font-bold text-lg mb-1">Placement Readiness</h2>
-              <p className={cn("text-sm font-medium mb-3", readinessScore.label.color)}>
-                {readinessScore.label.text}
-              </p>
-              <div className="space-y-1.5">
-                {readinessScore.breakdown.map((item) => (
-                  <div key={item.name} className="text-xs">
-                    <div className="flex justify-between text-muted-foreground mb-0.5">
-                      <span>{item.name} ({item.weight})</span>
-                      <span className="font-medium text-foreground">{item.value}%</span>
-                    </div>
-                    <div className="h-1 bg-muted rounded-full overflow-hidden">
-                      <motion.div className="h-full rounded-full" style={{ backgroundColor: item.color }}
-                        initial={{ width: 0 }} animate={{ width: `${item.value}%` }} transition={{ duration: 1 }} />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </motion.section>
-
-        {/* Streak & Task Overview */}
-        <div className="grid grid-cols-2 gap-3">
-          <motion.div initial={{ y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.1 }}
-            className="glass-card border border-border rounded-2xl p-4">
-            <div className="flex items-center gap-2 mb-2">
-              <Flame className="w-5 h-5 text-warning" />
-              <span className="text-xs text-muted-foreground">Daily Streak</span>
-            </div>
-            <p className="text-3xl font-bold text-warning"><AnimatedCounter value={streak.current} /></p>
-            <p className="text-xs text-muted-foreground mt-1">Best: {streak.longest} days</p>
-          </motion.div>
-
-          <motion.div initial={{ y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.15 }}
-            className="glass-card border border-border rounded-2xl p-4">
-            <div className="flex items-center gap-2 mb-2">
-              <ListChecks className="w-5 h-5 text-primary" />
-              <span className="text-xs text-muted-foreground">Tasks</span>
-            </div>
-            <p className="text-3xl font-bold"><AnimatedCounter value={taskStats.completed} /><span className="text-lg text-muted-foreground">/{taskStats.total}</span></p>
-            <p className="text-xs text-muted-foreground mt-1">{taskStats.percentage}% done</p>
-          </motion.div>
-        </div>
-
-        {/* Weekly Task Progress Line Chart */}
-        <section className="bg-card border border-border rounded-2xl p-4">
-          <h2 className="font-semibold mb-3 flex items-center gap-2 text-sm">
-            <TrendingUp className="w-4 h-4 text-primary" />
-            Weekly Task Completion
-          </h2>
-          <div className="h-36">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={weeklyTaskData}>
-                <XAxis dataKey="day" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: 'hsl(var(--muted-foreground))' }} />
-                <YAxis hide />
-                <Line type="monotone" dataKey="completed" stroke="hsl(var(--primary))" strokeWidth={2.5} dot={{ fill: 'hsl(var(--primary))', r: 4 }} />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-        </section>
-
-        {/* Study Time Trend */}
-        <section className="bg-card border border-border rounded-2xl p-4">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="font-semibold flex items-center gap-2 text-sm">
-              <Clock className="w-4 h-4 text-primary" />
-              Study Time (7 Days)
-            </h2>
-            <span className="text-sm text-muted-foreground">
-              {formatDuration(studyChartData.reduce((acc, d) => acc + d.minutes * 60, 0))} total
-            </span>
-          </div>
-          <div className="h-36">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={studyChartData}>
-                <defs>
-                  <linearGradient id="studyGradient" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity={0.4} />
-                    <stop offset="100%" stopColor="hsl(var(--primary))" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <XAxis dataKey="day" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: 'hsl(var(--muted-foreground))' }} />
-                <YAxis hide />
-                <Area type="monotone" dataKey="minutes" stroke="hsl(var(--primary))" strokeWidth={2} fill="url(#studyGradient)" />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-        </section>
-
-        {/* Category Distribution */}
-        <section className="bg-card border border-border rounded-2xl p-4">
-          <h2 className="font-semibold mb-4 flex items-center gap-2 text-sm">
-            <Target className="w-4 h-4 text-primary" />
-            Time by Category
-          </h2>
-          <div className="h-32">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={categoryData} layout="vertical">
-                <XAxis type="number" hide />
-                <YAxis type="category" dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: 'hsl(var(--muted-foreground))' }} width={60} />
-                <Bar dataKey="minutes" radius={[0, 4, 4, 0]}>
-                  {categoryData.map((entry, index) => (<Cell key={index} fill={entry.color} />))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </section>
-
-        {/* Stats Grid */}
-        <section className="grid grid-cols-2 gap-3">
-          <div className="bg-card border border-border rounded-2xl p-4">
-            <div className="flex items-center gap-2 mb-2">
-              <CheckCircle2 className="w-4 h-4 text-success" />
-              <span className="text-xs text-muted-foreground">Habit Success</span>
-            </div>
-            <p className="text-2xl font-bold text-success">{habitStats.successRate}%</p>
-            <p className="text-xs text-muted-foreground mt-1">{habitStats.avgStreak} day avg streak</p>
-          </div>
-          <div className="bg-card border border-border rounded-2xl p-4">
-            <div className="flex items-center gap-2 mb-2">
-              <Code2 className="w-4 h-4 text-primary" />
-              <span className="text-xs text-muted-foreground">DSA Mastery</span>
-            </div>
-            <p className="text-2xl font-bold text-primary">{dsaStats.progress}%</p>
-            <p className="text-xs text-muted-foreground mt-1">{dsaStats.mastered}/{dsaStats.total} topics</p>
-          </div>
-          <div className="bg-card border border-border rounded-2xl p-4">
-            <div className="flex items-center gap-2 mb-2">
-              <Brain className="w-4 h-4 text-warning" />
-              <span className="text-xs text-muted-foreground">Aptitude</span>
-            </div>
-            <p className="text-2xl font-bold text-warning">{aptitudeStats.overallAccuracy}%</p>
-            <p className="text-xs text-muted-foreground mt-1">{aptitudeStats.totalAttempted} questions</p>
-          </div>
-          <div className="bg-card border border-border rounded-2xl p-4">
-            <div className="flex items-center gap-2 mb-2">
-              <TrendingUp className="w-4 h-4 text-accent" />
-              <span className="text-xs text-muted-foreground">DSA Solved</span>
-            </div>
-            <p className="text-2xl font-bold">{dsaStats.totalQuestions}</p>
-            <p className="text-xs text-muted-foreground mt-1">{dsaStats.mastered} mastered</p>
-          </div>
-        </section>
-
-        {/* Category-wise Task Breakdown */}
-        <section className="bg-card border border-border rounded-2xl p-4">
-          <h2 className="font-semibold mb-3 flex items-center gap-2 text-sm">
-            <ListChecks className="w-4 h-4 text-primary" />
-            Tasks by Category
-          </h2>
-          <div className="space-y-2">
-            {['Coding', 'Aptitude', 'CS Fundamentals', 'Interview', 'Project', 'Other'].map(cat => {
-              const total = trackedTasks.filter(t => t.category === cat).length;
-              const completed = trackedTasks.filter(t => t.category === cat && t.status === 'Completed').length;
-              if (total === 0) return null;
-              return (
-                <div key={cat}>
-                  <div className="flex justify-between text-xs mb-1">
-                    <span>{cat}</span>
-                    <span className="text-muted-foreground">{completed}/{total}</span>
-                  </div>
-                  <div className="h-1.5 bg-muted rounded-full overflow-hidden">
-                    <div className="h-full gradient-primary rounded-full transition-all" style={{ width: `${total > 0 ? (completed / total) * 100 : 0}%` }} />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* Aptitude by Section */}
-        <section className="bg-card border border-border rounded-2xl p-4">
-          <h2 className="font-semibold mb-4 flex items-center gap-2 text-sm">
-            <BookOpen className="w-4 h-4 text-primary" />
-            Aptitude by Section
-          </h2>
-          <div className="space-y-3">
-            {aptitudeStats.sections.map((section) => (
-              <div key={section.name}>
-                <div className="flex justify-between text-sm mb-1">
-                  <span>{section.name}</span>
-                  <span className={cn("font-medium",
-                    section.accuracy >= 70 ? "text-success" : section.accuracy >= 50 ? "text-warning" : section.accuracy > 0 ? "text-destructive" : "text-muted-foreground"
-                  )}>{section.accuracy}%</span>
-                </div>
-                <div className="h-2 bg-muted rounded-full overflow-hidden">
-                  <div className={cn("h-full rounded-full transition-all",
-                    section.accuracy >= 70 ? "bg-success" : section.accuracy >= 50 ? "bg-warning" : "bg-destructive"
-                  )} style={{ width: `${section.accuracy}%` }} />
-                </div>
-                <p className="text-xs text-muted-foreground mt-1">{section.attempted} questions attempted</p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* DSA Topic Status Pie */}
-        <section className="bg-card border border-border rounded-2xl p-4">
-          <h2 className="font-semibold mb-4 flex items-center gap-2 text-sm">
-            <Code2 className="w-4 h-4 text-primary" />
-            DSA Topic Status
-          </h2>
-          <div className="flex items-center gap-4">
-            <div className="w-24 h-24">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={[
-                      { name: 'Mastered', value: dsaStats.mastered, fill: 'hsl(var(--success))' },
-                      { name: 'In Progress', value: dsaStats.inProgress, fill: 'hsl(var(--warning))' },
-                      { name: 'Not Started', value: dsaStats.notStarted, fill: 'hsl(var(--muted))' },
-                    ]}
-                    cx="50%" cy="50%" innerRadius={25} outerRadius={40} paddingAngle={2} dataKey="value"
-                  />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-            <div className="flex-1 space-y-2">
-              {[
-                { label: 'Mastered', value: dsaStats.mastered, color: 'bg-success' },
-                { label: 'In Progress', value: dsaStats.inProgress, color: 'bg-warning' },
-                { label: 'Not Started', value: dsaStats.notStarted, color: 'bg-muted' },
-              ].map(item => (
-                <div key={item.label} className="flex items-center gap-2">
-                  <div className={`w-3 h-3 rounded-full ${item.color}`} />
-                  <span className="text-sm">{item.label}</span>
-                  <span className="text-sm font-medium ml-auto">{item.value}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-      </main>
-    </div>
-  );
+export default function AnalyticsPage(){
+ const {user}=useFirebaseAuth();
+ return user?.uid?<LearningDashboard key={user.uid} uid={user.uid}/>:<div className="p-6 text-sm text-muted-foreground">Sign in to see your learning analytics.</div>;
 }

@@ -1,3 +1,5 @@
+import { recordActivity } from '@/features/learning-analytics/activityStore';
+import { cloudActivity } from '@/features/learning-analytics/adapters';
 import { useEffect, useRef, useState } from 'react';
 import {
  ArrowLeft, ArrowRight, BookOpen, Check, CheckCircle2, ChevronRight, Cloud, Clock, Flag, GraduationCap,
@@ -95,7 +97,7 @@ function Academy({uid}:{uid:string}){
   const before=storeRef.current.active;
   storeRef.current=next;setStore(next);
   try{localStorage.setItem(storageKey(uid),JSON.stringify(next));setSaveError(false);}catch{setSaveError(true);}
-  if(before&&!next.active){setReviewId(before.id);window.scrollTo({top:0,behavior:'auto'});}
+  if(before&&!next.active){const finished=next.history.find(s=>s.id===before.id);if(finished)recordActivity(uid,cloudActivity(finished));setReviewId(before.id);window.scrollTo({top:0,behavior:'auto'});}
  }
  const actionRef=useRef<(action:Action)=>void>(()=>{});
  actionRef.current=action=>commit(updateStore(storeRef.current,action));

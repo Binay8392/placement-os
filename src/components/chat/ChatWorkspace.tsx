@@ -1,3 +1,5 @@
+import { useFirebaseAuth } from '@/hooks/useFirebaseAuth';
+import { recordActivity } from '@/features/learning-analytics/activityStore';
 import { useEffect, useRef, useState, type ReactNode, type KeyboardEvent } from 'react';
 import { ArrowDown, ArrowRight, ArrowUp, BookOpen, CalendarDays, Check, Code2, Copy, Database, Loader2, MessageCircle, Plus, Sparkles, TriangleAlert, type LucideIcon } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
@@ -121,6 +123,7 @@ export function ChatWorkspace({ compact = false, actions, onSupport }: {
   actions?: ReactNode;
   onSupport?: () => void;
 }) {
+  const {user}=useFirebaseAuth();
   const chat = useSharedPrepTrackChat();
   const { engine, messages, input, setInput, isLoading, error, limitReached, signedIn, send, clear, changeEngine } = chat;
   const navigate = useNavigate();
@@ -152,6 +155,7 @@ export function ChatWorkspace({ compact = false, actions, onSupport }: {
     if (!canSend || !(prompt ?? input).trim()) return;
     pinnedRef.current = true;
     setPinned(true);
+    recordActivity(user?.uid,{section:'ai-tutor',kind:'manual',item:engine,title:'AI tutor request started'});
     void send(prompt);
     textarea.current?.focus();
   }
