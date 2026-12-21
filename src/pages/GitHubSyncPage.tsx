@@ -99,7 +99,7 @@ function Portfolio({user}:{user:NonNullable<ReturnType<typeof useFirebaseAuth>['
     <section className="relative overflow-hidden rounded-2xl border border-indigo-400/20 bg-[#10192b] p-5 text-slate-100 sm:p-8">
       <div className="pointer-events-none absolute -right-24 -top-32 h-80 w-80 rounded-full bg-indigo-500/20 blur-3xl" aria-hidden="true"/>
       <div className="relative flex flex-wrap items-start justify-between gap-4">
-        <div><div className="mb-3 flex items-center gap-2 text-sm font-medium text-indigo-200"><Github className="h-5 w-5"/> Developer portfolio</div><h1 className="text-3xl font-bold tracking-tight sm:text-4xl">GitHub Sync</h1><p className="mt-2 max-w-xl text-sm leading-relaxed text-slate-300">Turn your PrepTrackOS practice into a personal code repository. Export your latest saved solutions and question descriptions in one organized commit.</p></div>
+        <div><div className="mb-3 flex items-center gap-2 text-sm font-medium text-indigo-200"><Github className="h-5 w-5"/> Developer portfolio</div><h1 className="text-3xl font-bold tracking-tight sm:text-4xl">GitHub Sync</h1><p className="mt-2 max-w-xl text-sm leading-relaxed text-slate-300">Turn your PrepTrackOS practice into a personal code repository. Export your latest saved solutions and question descriptions in an organized portfolio.</p></div>
         <div className="rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-medium">{connection.connected?'GitHub connected':configured?'Not connected':configured===null?'Checking availability':'ZIP export available'}</div>
       </div>
       <div className="relative mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -135,7 +135,7 @@ function Portfolio({user}:{user:NonNullable<ReturnType<typeof useFirebaseAuth>['
             {connection.installUrl&&<a href={connection.installUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs font-medium text-primary underline-offset-4 hover:underline">Authorize repository <ArrowUpRight className="h-3.5 w-3.5"/></a>}
             <button type="button" disabled={!!busy} onClick={()=>void perform('refresh',refreshConnection)} className="inline-flex items-center gap-1 text-xs font-medium text-primary"><RefreshCw className="h-3.5 w-3.5"/> Refresh repos</button>
           </div>
-          <p className="text-xs text-muted-foreground">For a new repository, initialize it with a README, then authorize the GitHub App. Private repositories are recommended.</p>
+          <p className="text-xs text-muted-foreground">New empty repositories are initialized automatically when you sync. Authorize the GitHub App for your repository first. Private repositories are recommended.</p>
           {chosen&&!chosen.private&&<label className="flex gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm"><input type="checkbox" checked={publicConsent} onChange={e=>setPublicConsent(e.target.checked)}/><span>I have reviewed the files and agree to publish them publicly.</span></label>}
           {uploadTooLarge&&<p className="text-sm text-amber-600">This selection exceeds the upload limit. Select fewer sources or download the ZIP.</p>}
           <Button className="w-full gap-2" disabled={!!busy||!chosen||!hasContent||reading||uploadTooLarge||(!chosen.private&&!publicConsent)} onClick={sync}>{busy==='sync'?<Loader2 className="h-4 w-4 animate-spin"/>:<Github className="h-4 w-4"/>}{busy==='sync'?'Uploading…':'Sync all selected files'}</Button>
