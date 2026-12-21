@@ -5,6 +5,18 @@ const CALLBACK = ORIGIN + '/api/github-sync';
 const STATE = '__Host-pt-gh-state', SESSION = '__Host-pt-gh-session';
 const PROJECT = 'prep-track-os';
 export class SyncError extends Error { constructor(status,message){super(message);this.status=status;} }
+// Preserve the upstream status for recovery, without exposing the upstream response or token.
+export class GitHubRequestError extends SyncError {
+  constructor(status,body){
+    super(status===401?401:status===403||status===404?403:status===409||status===422?409:502,
+      status===401?'Your GitHub authorization expired or was revoked. Reconnect GitHub.':
+      status===403||status===404?'GitHub denied repository access. Check app permissions, branch rules or rate limits.':
+      status===409||status===422?'GitHub could not update this branch. Retry if it changed, or check repository branch rules.':
+      'GitHub returned an error. Please try again.');
+    this.upstreamStatus=status;
+    this.emptyRepository=status===409&&typeof body?.message==='string'&&/^(?:git )?repository is empty\.?$/i.test(body.message.trim());
+  }
+}
 const fail=(status,message)=>{throw new SyncError(status,message);};
 const now=()=>Math.floor(Date.now()/1000);
 const b64=v=>Buffer.from(v).toString('base64url');
@@ -72,10 +84,7 @@ export async function verifyFirebase(req){
 export async function github(token,path,method='GET',body){
   const result=await fetchJSON('https://api.github.com'+path,{method,headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+token,'X-GitHub-Api-Version':'2022-11-28','User-Agent':'PrepTrackOS-Sync','Content-Type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})});
   if(result.ok)return result.body;
-  if(result.status===401)fail(401,'Your GitHub authorization expired or was revoked. Reconnect GitHub.');
-  if(result.status===409||result.status===422)fail(409,'GitHub could not update this branch. Initialize the repo with a README or retry if it changed.');
-  if(result.status===403||result.status===404)fail(403,'GitHub denied repository access. Check app permissions, branch rules or rate limits.');
-  fail(502,'GitHub returned an error. Please try again.');
+  throw new GitHubRequestError(result.status,result.body);
 }
 async function repositories(session,gh=github){
   const result=[];let installationId;
@@ -110,6 +119,57 @@ export function validateFiles(files){
   }
   return files;
 }
+const isMissingRef=err=>err instanceof GitHubRequestError&&[404,409,422].includes(err.upstreamStatus);
+
+async function ensureBranch(session,root,ref,files,gh){
+  const refPath=root+'/git/ref/'+ref;
+  try { return {obj:await gh(session.token,refPath),initialized:false}; }
+  catch(error){
+    if(!isMissingRef(error))throw error;
+    // A missing default branch is not sufficient proof of an empty repository.
+    // Verify the absence of branches before creating the first commit.
+    let branches;
+    try { branches=await gh(session.token,root+'/branches?per_page=1'); }
+    catch(branchError){
+      if(!(branchError instanceof GitHubRequestError&&branchError.emptyRepository))throw branchError;
+      branches=[];
+    }
+    if(!Array.isArray(branches))throw error;
+    if(branches.length){
+      // Another client may have initialized the repo between the two reads.
+      try{return {obj:await gh(session.token,refPath),initialized:false};}
+      catch(retryError){
+        if(!isMissingRef(retryError))throw retryError;
+        fail(409,'The default branch is missing but the repository has other branches. Choose an existing default branch in GitHub repository settings, then retry.');
+      }
+    }
+    const seed=files.find(f=>f.path==='preptrack-sync/README.md')||files[0];
+    // Contents API creates the first branch/commit. No sha is supplied so
+    // this operation cannot replace an existing file. The default branch is used.
+    let initialized=false;
+    const path=root+'/contents/'+seed.path.split('/').map(encodeURIComponent).join('/');
+    try{
+      await gh(session.token,path,'PUT',{message:'Initialize PrepTrackOS practice portfolio',content:Buffer.from(seed.content,'utf8').toString('base64')});
+      initialized=true;
+    }catch(seedError){
+      if(!isMissingRef(seedError))throw seedError;
+      // A simultaneous initialization may have won. Continue only if
+      // GitHub now provides the expected branch; otherwise leave it alone.
+      try{return {obj:await gh(session.token,refPath),initialized:false};}
+      catch(retryError){
+        if(!isMissingRef(retryError))throw retryError;
+        fail(409,'GitHub could not initialize this repository. Retry shortly, or check repository branch rules.');
+      }
+    }
+    // Give GitHub a short window to expose the newly created branch.
+    for(let attempt=0;attempt<3;attempt++){
+      if(attempt) await new Promise(resolve=>setTimeout(resolve,attempt*250));
+      try{return {obj:await gh(session.token,refPath),initialized};}
+      catch(retryError){if(!isMissingRef(retryError))throw retryError;}
+    }
+    fail(409,'The first portfolio file was created, but GitHub has not exposed the branch yet. Retry sync to finish uploading.');
+  }
+}
 export async function pushFiles(session,repoId,files,allowPublic,gh=github){
   validateFiles(files);
   const available=await repositories(session,gh);
@@ -120,13 +180,13 @@ export async function pushFiles(session,repoId,files,allowPublic,gh=github){
   if(current.owner?.id!==session.githubId||current.id!==repo.id||current.archived||current.disabled)fail(403,'Repository access changed.');
   if(!current.private&&allowPublic!==true)fail(400,'Confirm that these files can be published in a public repository.');
   const ref='heads/'+(current.default_branch||repo.branch).split('/').map(encodeURIComponent).join('/');
-  const obj=await gh(session.token,root+'/git/ref/'+ref);
+  const {obj,initialized}=await ensureBranch(session,root,ref,files,gh);
   const commit=await gh(session.token,root+'/git/commits/'+obj.object.sha);
   const tree=await gh(session.token,root+'/git/trees','POST',{base_tree:commit.tree.sha,tree:files.map(f=>({path:f.path,mode:'100644',type:'blob',content:f.content}))});
-  if(tree.sha===commit.tree.sha)return {unchanged:true,files:files.length,url:repo.url};
+  if(tree.sha===commit.tree.sha)return {unchanged:!initialized,initialized,files:files.length,url:repo.url};
   const created=await gh(session.token,root+'/git/commits','POST',{message:'Sync PrepTrackOS practice portfolio',tree:tree.sha,parents:[obj.object.sha]});
   await gh(session.token,root+'/git/refs/'+ref,'PATCH',{sha:created.sha,force:false});
-  return {unchanged:false,files:files.length,commit:created.sha,url:repo.url+'/commit/'+created.sha};
+  return {unchanged:false,initialized,files:files.length,commit:created.sha,url:repo.url+'/commit/'+created.sha};
 }
 function equal(a,b){return typeof a==='string'&&typeof b==='string'&&a.length===b.length&&timingSafeEqual(Buffer.from(a),Buffer.from(b));}
 async function callback(req,url,cfg){
