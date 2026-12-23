@@ -8,7 +8,9 @@ export type ResultTable={columns:string[];rows:OutputCell[][]};
 export type Check={name:string;passed:boolean;message:string};
 export type Request={kind:'run';sql:string;question?:Question}|{kind:'check';sql:string;question:Question}|{kind:'expected';question:Question};
 export type CheckProgress={kind:'progress';completed:number;total:number};
-export interface Response {actual?:ResultTable;expected?:ResultTable;checks?:Check[];elapsedMs:number;message?:string;error?:string;passed?:boolean;caseHint?:string;}
+export type CaseStage={kind:'case-stage';completed:number;total:number;step:'reference'|'submission'};
+export type SqlFailure='engine-load'|'engine-crash'|'timeout'|'cancelled'|'busy'|'reference-error'|'query';
+export interface Response {totalMs?:number;errorCode?:SqlFailure;actual?:ResultTable;expected?:ResultTable;checks?:Check[];elapsedMs:number;message?:string;error?:string;passed?:boolean;caseHint?:string;}
 const MAX_ROWS=500;
 const MAX_QUERY=20000;
 const MAX_CHARS=120000;
@@ -66,7 +68,7 @@ const snapshot=(db:Database)=>{
   return JSON.stringify([objects.rows,data]);
 };
 function database(SQL:SqlJsStatic,variant:number){
- const db=new SQL.Database();db.run(seedSql(variant));return db;
+ const db=new SQL.Database();try{db.run(seedSql(variant));return db;}catch(error){db.close();throw error;}
 }
 function execute(SQL:SqlJsStatic,sql:string,variant:number,question?:Question){
  const db=database(SQL,variant);
@@ -81,7 +83,7 @@ function execute(SQL:SqlJsStatic,sql:string,variant:number,question?:Question){
    return {table:output};
  }finally{db.close();}
 }
-export function handleRequest(SQL:SqlJsStatic,request:Request,onProgress?:(progress:CheckProgress)=>void):Response{
+export function handleRequest(SQL:SqlJsStatic,request:Request,onProgress?:(progress:CheckProgress)=>void,onStage?:(stage:CaseStage)=>void):Response{
  const start=performance.now();
  try{
   if(request.kind==='expected'){
@@ -93,9 +95,13 @@ export function handleRequest(SQL:SqlJsStatic,request:Request,onProgress?:(progr
   }
   const checks:Check[]=[];let actual:ResultTable|undefined,expected:ResultTable|undefined;
   for(const [variant,name] of SQL_TEST_CASES.entries()){
+    onStage?.({kind:'case-stage',completed:variant,total:SQL_TEST_CASE_COUNT,step:'reference'});
+    let want:ReturnType<typeof execute>;
+    try{want=execute(SQL,request.question.solution,variant,request.question);}
+    catch{return {elapsedMs:Math.round(performance.now()-start),errorCode:'reference-error',error:'A reference test could not run. Your answer has not been graded. Please retry or report this question.'};}
+    if(variant===0)expected=want.table;
+    onStage?.({kind:'case-stage',completed:variant,total:SQL_TEST_CASE_COUNT,step:'submission'});
     try{
-      const want=execute(SQL,request.question.solution,variant,request.question);
-      if(variant===0)expected=want.table;
       const got=execute(SQL,request.sql,variant,request.question);
       if(variant===0)actual=got.table;
       const checked=compare(got.table,want.table,request.question.ordered||!!request.question.verify);
@@ -113,5 +119,5 @@ export function handleRequest(SQL:SqlJsStatic,request:Request,onProgress?:(progr
   const caseHint=!request.question.verify&&!checks[0]?.passed&&actual&&expected&&actual.columns.length===expected.columns.length
    ?textCaseHint(request.sql,request.question.solution,questionTables(request.question.id)):undefined;
   return {actual,expected,checks,passed,caseHint,elapsedMs:Math.round(performance.now()-start),message:passed?`Accepted — all ${SQL_TEST_CASE_COUNT} test cases passed.`:`${passedCount}/${SQL_TEST_CASE_COUNT} test cases passed. Review the feedback and try again.`};
- }catch(error){return {elapsedMs:Math.round(performance.now()-start),error:error instanceof Error?error.message:String(error)};}
+ }catch(error){return {elapsedMs:Math.round(performance.now()-start),errorCode:request.kind==='expected'?'reference-error':'query',error:request.kind==='expected'?'The reference query could not run. Please retry or report this question.':error instanceof Error?error.message:String(error)};}
 }

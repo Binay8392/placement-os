@@ -5,13 +5,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import ts from 'typescript';
-import initSqlJs from 'sql.js';
 
 const temp=await mkdtemp(join(tmpdir(),'preptrack-sql-test-'));
 after(()=>rm(temp,{recursive:true,force:true}));
-for(const name of ['database','curriculum','engine','practiceContext','editorDrafts','editorFormat']){
+for(const name of ['database','curriculum','engine','practiceContext','editorDrafts','editorFormat','wasmLoader']){
  const source=await readFile(new URL(`../src/features/sql-academy/${name}.ts`,import.meta.url),'utf8');
- const out=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText.replace(/from ['"]\.\/(database|curriculum|engine|practiceContext)['"]/g,"from './$1.mjs'").replace(/from ['"]sql-formatter['"]/g,()=>`from ${JSON.stringify(import.meta.resolve('sql-formatter'))}`);
+ const out=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText.replace(/from ['"]\.\/(database|curriculum|engine|practiceContext)['"]/g,"from './$1.mjs'").replace(/from ['"](?:sql-formatter|sql\.js)['"]/g,match=>`from ${JSON.stringify(import.meta.resolve(match.split(/['"]/)[1]))}`);
  await writeFile(join(temp,name+'.mjs'),out);
 }
 const {MODULES,ALL_QUESTIONS,QUESTION_COUNT}=await import(pathToFileURL(join(temp,'curriculum.mjs')).href);
@@ -20,7 +19,15 @@ const {TABLES,SQL_TEST_CASES,SQL_TEST_CASE_COUNT,tableRows,seedSql}=await import
 const {QUESTION_TABLE_CONTEXT,questionTables,schemaErrorHint}=await import(pathToFileURL(join(temp,'practiceContext.mjs')).href);
 const {readSqlDraft,saveSqlDraft,MAX_SQL_LENGTH}=await import(pathToFileURL(join(temp,'editorDrafts.mjs')).href);
 const {formatSqlQuery}=await import(pathToFileURL(join(temp,'editorFormat.mjs')).href);
-const SQL=await initSqlJs();
+const {loadSqlEngine}=await import(pathToFileURL(join(temp,'wasmLoader.mjs')).href);
+const wasmBinary=await readFile(new URL(import.meta.resolve('sql.js/dist/sql-wasm.wasm')));
+const SQL=await loadSqlEngine('https://example.test/sql.wasm',async()=>new Response(wasmBinary));
+test('SQLite loader rejects HTML fallback or HTTP failure and initializes from a real WASM download',async()=>{
+ await assert.rejects(loadSqlEngine('https://example.test/sql.wasm',async()=>new Response('<html>SPA fallback</html>')),/Invalid SQLite binary/);
+ await assert.rejects(loadSqlEngine('https://example.test/sql.wasm',async()=>new Response('missing',{status:404})),/download failed/);
+ const db=new SQL.Database();
+ try{assert.deepEqual(db.exec('SELECT 42 AS answer')[0].values,[[42]]);}finally{db.close();}
+});
 
 test('SQL editor saves separate question and playground drafts per account and handles unavailable storage',()=>{
  const previous=Object.getOwnPropertyDescriptor(globalThis,'localStorage');
@@ -144,6 +151,20 @@ test('Check answer grades all 25 cases, emits ordered progress and returns only 
  assert.equal(wrong.passed,false);
  assert.equal(wrong.checks.length,25);
  assert.equal(wrong.checks[2].passed,false,'threshold case catches inclusive instead of strict filter');
+});
+test('Grading reports reference and submission phases for every case; a broken reference is not an incorrect answer',()=>{
+ const question=ALL_QUESTIONS.find(x=>x.question.id==='s3').question;
+ const stages=[],progress=[];
+ const correct=handleRequest(SQL,{kind:'check',question,sql:question.solution},p=>progress.push(p),stage=>stages.push(stage));
+ assert.equal(correct.passed,true);
+ assert.equal(stages.length,50);
+ for(let i=0;i<25;i++){
+  assert.deepEqual(stages[i*2],{kind:'case-stage',completed:i,total:25,step:'reference'});
+  assert.deepEqual(stages[i*2+1],{kind:'case-stage',completed:i,total:25,step:'submission'});
+ }
+ assert.equal(progress.length,25);
+ const bad=handleRequest(SQL,{kind:'check',question:{...question,solution:'SELECT nonexistent FROM departments'},sql:question.solution});
+ assert.equal(bad.errorCode,'reference-error');assert.equal(bad.passed,undefined);assert.equal(bad.checks,undefined);
 });
 test('Case-sensitive text comparisons remain real SQLite and report capitalization hints for failed sample checks',()=>{
  const question=ALL_QUESTIONS.find(x=>x.question.id==='f3').question;
