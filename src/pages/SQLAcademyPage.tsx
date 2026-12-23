@@ -14,8 +14,8 @@ import { ALL_QUESTIONS, MODULES, QUESTION_COUNT, type Module, type Question } fr
 import { TABLES, SQL_TEST_CASE_COUNT } from '@/features/sql-academy/database';
 import { questionTables, schemaErrorHint } from '@/features/sql-academy/practiceContext';
 import { DataTable, SchemaView, VisualLesson } from '@/features/sql-academy/VisualLesson';
-import { executeSql } from '@/features/sql-academy/runner';
-import type { CheckProgress, Request, Response } from '@/features/sql-academy/engine';
+import { executeSql,prepareSqlEngine,disposeSqlEngine,type SqlRunStatus } from '@/features/sql-academy/runner';
+import type { Request, Response } from '@/features/sql-academy/engine';
 import { readSqlDraft, saveSqlDraft, MAX_SQL_LENGTH } from '@/features/sql-academy/editorDrafts';
 import { savePracticeDraft } from '@/features/github-sync/practiceArchive';
 import type { SqlEditorProps } from '@/features/sql-academy/SqlEditor';
@@ -45,16 +45,21 @@ const LazySqlEditor=lazy(()=>import('@/features/sql-academy/SqlEditor').then(mod
 function Editor(props:SqlEditorProps){
  return <Suspense fallback={<div role="status" className="flex h-[310px] items-center justify-center gap-2 rounded-xl border border-slate-700 bg-[#0d1727] text-sm text-slate-300"><Loader2 className="h-5 w-5 animate-spin"/> Loading SQL editor…</div>}><LazySqlEditor {...props}/></Suspense>;
 }
-function Feedback({result,busy,label,expectedOnly=false,question,checkProgress}:{result:Response|null;busy:boolean;label:string;expectedOnly?:boolean;question?:Question;checkProgress?:CheckProgress|null}){
- if(busy)return <div role="status" className="space-y-2 rounded-xl border border-border bg-muted/20 p-4 text-sm">
-  <div className="flex items-center gap-3"><Loader2 className="h-5 w-5 shrink-0 animate-spin text-primary"/>{checkProgress?`Checking test cases · ${checkProgress.completed}/${checkProgress.total} completed`:'Running SQLite in an isolated browser worker…'}</div>
-  {checkProgress&&<div role="progressbar" aria-label="SQL test cases completed" aria-valuemin={0} aria-valuemax={checkProgress.total} aria-valuenow={checkProgress.completed} className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-all" style={{width:`${100*checkProgress.completed/checkProgress.total}%`}}/></div>}
- </div>;
+const formatSqlTime=(ms:number)=>ms>=1000?`${(ms/1000).toFixed(1)} s`:`${ms} ms`;
+function Feedback({result,busy,label,expectedOnly=false,question,runStatus,onCancel}:{result:Response|null;busy:boolean;label:string;expectedOnly?:boolean;question?:Question;runStatus?:SqlRunStatus|null;onCancel?:()=>void}){
+ if(busy){
+  const checking=runStatus?.phase==='checking'?runStatus:null;
+  const loading=!runStatus||runStatus.phase==='loading';
+  return <div role="status" className="space-y-3 rounded-xl border border-border bg-muted/20 p-4 text-sm">
+   <div className="flex flex-wrap items-center justify-between gap-3"><div className="flex min-w-0 flex-1 items-start gap-3"><Loader2 className="mt-0.5 h-5 w-5 shrink-0 animate-spin text-primary"/><div><p className="font-medium">{loading?'Loading local SQLite engine…':checking?`Checking test cases · ${checking.completed}/${checking.total} completed`:'Executing SQL on your device…'}</p><p className="mt-1 text-xs text-muted-foreground">{loading?'Initializing WebAssembly. Your query has not started yet.':checking?checking.completed===checking.total?'Preparing results…':checking.step==='reference'?`Preparing reference test ${checking.completed+1}`:checking.step==='submission'?`Running your query on test ${checking.completed+1}`:'Preparing next test…':'The database runs in an isolated browser worker.'}</p></div></div>{onCancel&&<Button size="sm" type="button" variant="outline" onClick={onCancel} className="shrink-0 gap-1.5"><XCircle className="h-4 w-4"/> Stop</Button>}</div>
+   {checking&&<div role="progressbar" aria-label="SQL test cases completed" aria-valuemin={0} aria-valuemax={checking.total} aria-valuenow={checking.completed} className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-all" style={{width:`${100*checking.completed/checking.total}%`}}/></div>}
+  </div>;
+ }
  if(!result)return <div className="rounded-xl border border-dashed border-border p-5 text-center"><Terminal className="mx-auto mb-2 h-5 w-5 text-muted-foreground"/><p className="text-sm font-medium">{label}</p><p className="mt-1 text-xs text-muted-foreground">Output, row counts and feedback will appear here.</p></div>;
  const schemaHint=schemaErrorHint([result.error??'',...(result.checks??[]).filter(c=>!c.passed).map(c=>c.message)],question?questionTables(question.id):undefined);
  return <div className="space-y-3" aria-live="polite">
   {(result.error||result.message)&&<div className={cn('flex items-start gap-2.5 rounded-xl border p-3 text-sm',result.error||result.passed===false?'border-rose-500/25 bg-rose-500/5':result.passed?'border-emerald-500/25 bg-emerald-500/5':'border-border bg-muted/30')}>
-    {result.error||result.passed===false?<XCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-500"/>:result.passed?<CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-500"/>:<Terminal className="mt-0.5 h-5 w-5 shrink-0 text-primary"/>}<div className="min-w-0 flex-1"><p className="break-words font-medium">{result.error||result.message}</p><p className="mt-1 text-xs text-muted-foreground">{result.elapsedMs} ms in local engine</p></div></div>}
+    {result.error||result.passed===false?<XCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-500"/>:result.passed?<CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-500"/>:<Terminal className="mt-0.5 h-5 w-5 shrink-0 text-primary"/>}<div className="min-w-0 flex-1"><p className="break-words font-medium">{result.error||result.message}</p><p className="mt-1 text-xs text-muted-foreground">{result.errorCode==='engine-load'?'Engine did not start':`${formatSqlTime(result.elapsedMs)} ${result.errorCode?'before stopping':'SQL execution'}`}{result.totalMs!==undefined?` · ${formatSqlTime(result.totalMs)} total`:''}</p></div></div>}
   {!!result.checks?.length&&<TestCaseResults checks={result.checks}/>}
   {schemaHint&&<div role="note" className="flex items-start gap-2 rounded-xl border border-amber-500/25 bg-amber-500/5 p-3 text-sm leading-relaxed"><Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-amber-500"/><div><strong>Schema hint: </strong>{schemaHint}</div></div>}
   {result.caseHint&&<div role="note" className="flex items-start gap-2 rounded-xl border border-amber-500/25 bg-amber-500/5 p-3 text-sm leading-relaxed"><Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-amber-500"/><div><strong>Text comparison hint: </strong>{result.caseHint}</div></div>}
@@ -118,7 +123,7 @@ function DatabaseExplorer({expanded=false,questionId}:{expanded?:boolean;questio
    </div>}
  </section>;
 }
-function Learning({module,progress,markQuiz,onPractice,onNext,toPlayground,busy,onExecute,result}:{module:Module;progress:Progress;markQuiz:(id:string)=>void;onPractice:()=>void;onNext:()=>void;toPlayground:(sql:string)=>void;busy:boolean;onExecute:(request:Request)=>void;result:Response|null}){
+function Learning({module,progress,markQuiz,onPractice,onNext,toPlayground,busy,onExecute,result,runStatus,onCancel}:{module:Module;progress:Progress;markQuiz:(id:string)=>void;onPractice:()=>void;onNext:()=>void;toPlayground:(sql:string)=>void;busy:boolean;onExecute:(request:Request)=>void;result:Response|null;runStatus:SqlRunStatus|null;onCancel:()=>void}){
  const [answer,setAnswer]=useState<number|null>(null);
  return <div className="space-y-4 min-w-0">
   <section className="rounded-2xl border border-border bg-card p-4 sm:p-6">
@@ -134,7 +139,7 @@ function Learning({module,progress,markQuiz,onPractice,onNext,toPlayground,busy,
    <SqlCode sql={module.example.sql}/>
    <div className="flex flex-wrap gap-2"><Button disabled={busy} onClick={()=>onExecute({kind:'run',sql:module.example.sql})} className="gap-2"><Play className="h-4 w-4"/> Run example</Button><Button variant="outline" disabled={busy} onClick={()=>toPlayground(module.example.sql)} className="gap-2"><Code2 className="h-4 w-4"/> Edit in playground</Button></div>
    <p className="rounded-xl border border-cyan-500/20 bg-cyan-500/5 p-3 text-sm leading-relaxed">{module.example.why}</p>
-   <Feedback result={result} busy={busy} label="Inspect the example output"/>
+   <Feedback result={result} busy={busy} label="Inspect the example output" runStatus={runStatus} onCancel={onCancel}/>
   </section>
   <section className="space-y-3 rounded-2xl border border-border bg-card p-4 sm:p-6">
     <h3 className="flex items-center gap-2 text-lg font-semibold"><CircleHelp className="h-5 w-5 text-primary"/> Quick concept check</h3><p className="text-sm font-medium">{module.quiz.question}</p>
@@ -213,7 +218,11 @@ function Academy({uid}:{uid:string}){
  });
  const playSql=playDraft.code;
  const [result,setResult]=useState<Response|null>(null);
- const [checkProgress,setCheckProgress]=useState<CheckProgress|null>(null);
+ const [runStatus,setRunStatus]=useState<SqlRunStatus|null>(null);
+ const abortRef=useRef<AbortController|null>(null);
+ const mountedRef=useRef(false);
+ useEffect(()=>{mountedRef.current=true;prepareSqlEngine();return ()=>{mountedRef.current=false;abortRef.current?.abort();disposeSqlEngine();};},[]);
+ const stopSql=()=>abortRef.current?.abort();
  const [busy,setBusy]=useState(false);
  const busyRef=useRef(false);
  const [hint,setHint]=useState(false),[solution,setSolution]=useState(false),[confirmReset,setConfirmReset]=useState(false);
@@ -236,17 +245,19 @@ function Academy({uid}:{uid:string}){
  const reveal=()=>{setSolution(true);setProgress(p=>p.revealed.includes(question.id)?p:{...p,revealed:[...p.revealed,question.id]});};
  const run=async(request:Request)=>{
    if(busyRef.current)return;
-   busyRef.current=true;setBusy(true);setResult(null);setCheckProgress(request.kind==='check'?{kind:'progress',completed:0,total:SQL_TEST_CASE_COUNT}:null);
+   busyRef.current=true;setBusy(true);setResult(null);setRunStatus({phase:'loading'});
+   const controller=new AbortController();abortRef.current=controller;
    try{
-    const response=await executeSql(request,setCheckProgress);setResult(response);
-    if(request.kind==='check')recordActivity(uid,{section:'sql',kind:'practice',item:request.question.id,title:request.question.title,attempted:1,correct:response.passed===true?1:0,accepted:response.passed===true,assisted:progress.revealed.includes(request.question.id)});
-    if(request.kind==='run')recordActivity(uid,{section:'sql',kind:'run',item:request.question?.id??'playground',title:request.question?.title??'SQL query executed'});
+    const response=await executeSql(request,status=>{if(mountedRef.current)setRunStatus(status);},controller.signal);if(!mountedRef.current||abortRef.current!==controller)return;setResult(response);
+    // Operational failures and cancellations are not graded attempts.
+    if(request.kind==='check'&&typeof response.passed==='boolean')recordActivity(uid,{section:'sql',kind:'practice',item:request.question.id,title:request.question.title,attempted:1,correct:response.passed===true?1:0,accepted:response.passed===true,assisted:progress.revealed.includes(request.question.id)});
+    if(request.kind==='run'&&!response.errorCode)recordActivity(uid,{section:'sql',kind:'run',item:request.question?.id??'playground',title:request.question?.title??'SQL query executed'});
     if(request.kind==='check'&&response.passed){
       const id=request.question.id;
       savePracticeDraft(uid,'SQL',id,'sql',request.sql,progress.revealed.includes(id)?'Accepted (assisted)':'Accepted');
       setProgress(p=>p.solved.includes(id)?p:{...p,solved:[...p.solved,id],assisted:p.revealed.includes(id)?[...new Set([...p.assisted,id])]:p.assisted});
     }
-   }finally{busyRef.current=false;setBusy(false);setCheckProgress(null);}
+   }finally{if(abortRef.current===controller){abortRef.current=null;busyRef.current=false;if(mountedRef.current){setBusy(false);setRunStatus(null);}}}
  };
  const changeCode=(v:string)=>{if(!busyRef.current&&v.length<=MAX_SQL_LENGTH){
   const saved=saveSqlDraft(uid,question.id,v);
@@ -295,7 +306,7 @@ function Academy({uid}:{uid:string}){
     <div className="rounded-xl border border-border bg-card p-3"><h3 className="flex items-center gap-2 text-sm font-semibold"><Trophy className="h-4 w-4 text-primary"/> Learning record</h3><div className="mt-3 space-y-2 text-xs"><div className="flex justify-between"><span className="text-muted-foreground">Concept checks</span><strong>{progress.quizzes.length}/{MODULES.length}</strong></div><div className="flex justify-between"><span className="text-muted-foreground">Independent solves</span><strong>{progress.solved.filter(id=>!progress.assisted.includes(id)).length}</strong></div><div className="flex justify-between"><span className="text-muted-foreground">Solved after solution</span><strong>{progress.assisted.length}</strong></div></div><p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">{storageOk?'Progress is saved for your account on this device.':'Storage unavailable; your progress will last for this session only.'}</p></div>
    </aside>
    <div ref={mainRef} className="min-w-0 space-y-4" role="region" aria-label="SQL Academy workspace">
-    {view==='learn'&&<Learning key={module.id} module={module} progress={progress} markQuiz={markQuiz} onPractice={()=>changeView('practice')} onNext={nextLesson} toPlayground={sql=>{changePlaySql(sql);changeView('playground');}} busy={busy} onExecute={req=>void run(req)} result={result}/>}
+    {view==='learn'&&<Learning key={module.id} module={module} progress={progress} markQuiz={markQuiz} onPractice={()=>changeView('practice')} onNext={nextLesson} toPlayground={sql=>{changePlaySql(sql);changeView('playground');}} busy={busy} onExecute={req=>void run(req)} result={result} runStatus={runStatus} onCancel={stopSql}/>}
     {view==='practice'&&<>
      <PracticeBank module={module} question={question} solvedSet={solvedSet} busy={busy} pickQuestion={pickQuestion} pickModule={(m,q)=>pickModule(m,'practice',q)}/>
      <section className="space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-5">
@@ -309,7 +320,7 @@ function Academy({uid}:{uid:string}){
       <div className="flex flex-wrap gap-2 border-t border-border pt-3"><Button size="sm" variant="outline" onClick={()=>setHint(v=>!v)} className="gap-1.5"><Lightbulb className="h-4 w-4 text-amber-500"/>{hint?'Hide hint':'Get hint'}</Button><Button size="sm" variant="outline" disabled={busy} onClick={()=>void run({kind:'expected',question})} className="gap-1.5"><Table2 className="h-4 w-4"/> Expected output</Button><Button size="sm" variant="outline" onClick={()=>solution?setSolution(false):reveal()} className="gap-1.5"><Eye className="h-4 w-4"/>{solution?'Hide solution':'Reveal solution'}</Button></div>
       {hint&&<div className="rounded-xl border border-amber-500/25 bg-amber-500/5 p-3 text-sm"><strong className="text-amber-600 dark:text-amber-300">Hint: </strong>{question.hint}</div>}
       {solution&&<div className="space-y-2 rounded-xl border border-border p-3"><p className="text-xs font-semibold">Reference solution · first solve after viewing is marked assisted</p><SqlCode sql={question.solution}/><p className="text-sm leading-relaxed">{question.explanation}</p><Button size="sm" variant="outline" disabled={busy} onClick={()=>changeCode(question.solution+';')}>Load reference into editor</Button></div>}
-      <Feedback result={result} busy={busy} label="Run or check your answer" expectedOnly={!result?.actual} question={question} checkProgress={checkProgress}/>
+      <Feedback result={result} busy={busy} label="Run or check your answer" expectedOnly={!result?.actual} question={question} runStatus={runStatus} onCancel={stopSql}/>
       {result?.passed&&<div className="flex flex-wrap items-center gap-2 rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-3"><div className="flex-1"><h3 className="text-sm font-semibold">Correct on all {result.checks?.length??SQL_TEST_CASE_COUNT} test cases</h3><p className="mt-1 text-xs text-muted-foreground">{question.explanation}</p></div><Button disabled={busy||(nextIndex===module.questions.length-1&&MODULES[MODULES.length-1]?.id===module.id)} onClick={nextQuestion}>Next <ArrowRight className="ml-1 h-4 w-4"/></Button></div>}
      </section>
     </>}
@@ -318,7 +329,7 @@ function Academy({uid}:{uid:string}){
      <DatabaseExplorer expanded/>
      <Editor key="playground" value={playSql} onChange={changePlaySql} onRun={sql=>void run({kind:'run',sql})} busy={busy} label="SQL playground editor" draftSaved={playDraft.saved}/>
      <div className="flex flex-wrap gap-2"><Button disabled={busy||!playSql.trim()} onClick={()=>void run({kind:'run',sql:playSql})} className="gap-2"><Play className="h-4 w-4"/> Execute SQL</Button><Button variant="outline" disabled={busy} onClick={()=>changePlaySql('SELECT * FROM employees;')}>Load SELECT example</Button></div>
-     <Feedback result={result} busy={busy} label="Execute a query to see your output"/>
+     <Feedback result={result} busy={busy} label="Execute a query to see your output" runStatus={runStatus} onCancel={stopSql}/>
     </section>}
    </div>
   </div>
