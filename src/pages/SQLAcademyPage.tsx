@@ -11,9 +11,10 @@ import { useFirebaseAuth } from '@/hooks/useFirebaseAuth';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { ALL_QUESTIONS, MODULES, QUESTION_COUNT, type Module, type Question } from '@/features/sql-academy/curriculum';
-import { TABLES, SQL_TEST_CASE_COUNT } from '@/features/sql-academy/database';
+import { SQL_TEST_CASE_COUNT } from '@/features/sql-academy/database';
 import { questionTables, schemaErrorHint } from '@/features/sql-academy/practiceContext';
-import { DataTable, SchemaView, VisualLesson } from '@/features/sql-academy/VisualLesson';
+import { DataTable, VisualLesson } from '@/features/sql-academy/VisualLesson';
+import { DatabaseExplorer } from '@/features/sql-academy/DatabaseExplorer';
 import { executeSql,prepareSqlEngine,disposeSqlEngine,type SqlRunStatus } from '@/features/sql-academy/runner';
 import type { Request, Response } from '@/features/sql-academy/engine';
 import { readSqlDraft, saveSqlDraft, MAX_SQL_LENGTH } from '@/features/sql-academy/editorDrafts';
@@ -91,36 +92,6 @@ function TestCaseResults({checks}:{checks:NonNullable<Response['checks']>}){
    </div>
   </details>
   <p className="text-[11px] text-muted-foreground">The output tables below show the sample database only. All {checks.length} cases must pass for acceptance.</p>
- </section>;
-}
-function DatabaseExplorer({expanded=false,questionId}:{expanded?:boolean;questionId?:string}){
- const required=questionId?questionTables(questionId):undefined;
- const isPractice=questionId!==undefined;
- // The keyed Practice explorer remounts on every question change, so selecting
- // an optional table for one problem cannot leak into the next problem.
- const [tableName,setTableName]=useState<string|null>(()=>isPractice?(required?.[0]??null):'employees');
- const [showRelationships,setShowRelationships]=useState(expanded);
- const table=TABLES.find(t=>t.name===tableName);
- const tableButton=(name:string,relevant:boolean)=>(
-  <button type="button" key={name} onClick={()=>setTableName(name)} aria-pressed={tableName===name} aria-label={`Inspect ${name} table`} data-relevant={relevant?'true':'false'} className={cn('flex min-w-0 items-center gap-1.5 rounded-md border px-2.5 py-1.5 font-mono text-xs transition-colors',tableName===name?'border-primary/40 bg-primary/10 font-semibold text-primary':relevant?'border-primary/20 bg-primary/5 text-foreground hover:border-primary/40':'border-transparent bg-muted/50 text-muted-foreground hover:text-foreground')}>
-   {relevant&&<Database aria-hidden className="h-3 w-3 shrink-0 text-primary"/>}{name}{tableName===name&&<Check aria-hidden className="h-3 w-3 shrink-0"/>}
-  </button>
- );
- return <section aria-label="Practice database" className="min-w-0 space-y-3 rounded-xl border border-border bg-card p-3 sm:p-4">
-   <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="flex items-center gap-2 text-sm font-semibold"><Database className="h-4 w-4 text-primary"/> Practice database</h3><button type="button" onClick={()=>setShowRelationships(v=>!v)} aria-expanded={showRelationships} className="text-xs font-medium text-primary hover:underline">{showRelationships?'Hide relationships':'View relationships'}</button></div>
-   {isPractice&&<div className="space-y-2 rounded-lg border border-primary/15 bg-primary/5 p-3">
-    <p className="text-xs font-semibold">{required?.length?'Tables for this question':required?'No existing table required':'Choose a practice table'}</p>
-    {required?.length?<><div className="flex flex-wrap gap-1.5" role="group" aria-label="Relevant tables">{required.map(t=>tableButton(t,true))}</div><p className="text-xs leading-relaxed text-muted-foreground">{required.length>1?'Select each relevant table to inspect its columns and records before writing your query.':'The relevant table opens automatically. Inspect its columns and sample records before writing your query.'}</p></>:<p className="text-xs leading-relaxed text-muted-foreground">{required?'This exercise creates its own data or generates rows without reading the sample tables. You can start in the editor below.':'Inspect the table names, columns and records before writing your query.'}</p>}
-   </div>}
-   {showRelationships&&<SchemaView/>}
-   {isPractice&&<p className="text-[11px] font-medium text-muted-foreground">Other practice tables</p>}
-   <div className="flex flex-wrap gap-1.5" role="group" aria-label={isPractice?'Other practice tables':'All practice tables'}>{TABLES.filter(t=>!required?.includes(t.name)).map(t=>tableButton(t.name,false))}</div>
-   {table&&<div className="min-w-0 space-y-2" aria-label={`Schema for ${table.name}`}>
-    <div className="flex flex-wrap items-center justify-between gap-2"><h4 className="text-sm font-semibold"><span className="text-primary">{table.name}</span> <span className="text-xs font-normal text-muted-foreground">schema</span></h4><span className="text-xs text-muted-foreground">{table.rows.length} sample rows</span></div>
-    <p className="text-xs text-muted-foreground">{table.description}</p>
-    <div className="flex flex-wrap gap-1.5">{table.columns.map((c,i)=><span key={c} className="rounded-md border border-border bg-muted/20 px-2 py-1 font-mono text-[10px]"><span className="font-semibold">{c}</span> <span className="text-muted-foreground">{table.fields[i].split(' ')[0]} {table.fields[i].includes('PRIMARY KEY')?'PK':table.fields[i].includes('REFERENCES')?'FK':''}</span></span>)}</div>
-    <DataTable table={{columns:table.columns,rows:table.rows}} title={table.name} limit={table.rows.length}/>
-   </div>}
  </section>;
 }
 function Learning({module,progress,markQuiz,onPractice,onNext,toPlayground,busy,onExecute,result,runStatus,onCancel}:{module:Module;progress:Progress;markQuiz:(id:string)=>void;onPractice:()=>void;onNext:()=>void;toPlayground:(sql:string)=>void;busy:boolean;onExecute:(request:Request)=>void;result:Response|null;runStatus:SqlRunStatus|null;onCancel:()=>void}){
