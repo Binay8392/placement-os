@@ -5,6 +5,7 @@ import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   signInWithPopup,
+  linkWithPopup,
   GoogleAuthProvider,
   signInWithPhoneNumber,
   RecaptchaVerifier,
@@ -16,6 +17,7 @@ import {
   sendEmailVerification
 } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
+import { createSocialProvider, socialAuthError, socialProviderEnabled, type SocialProvider } from '@/features/auth/socialProviders';
 
 interface AuthContextType {
   user: User | null;
@@ -23,6 +25,8 @@ interface AuthContextType {
   signUp: (email: string, password: string, name?: string) => Promise<{ error: Error | null }>;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
   signInWithGoogle: () => Promise<{ error: Error | null }>;
+  signInWithSocial: (provider: SocialProvider) => Promise<{ error: Error | null }>;
+  linkSocialProvider: (provider: SocialProvider) => Promise<{ error: Error | null }>;
   sendPhoneOTP: (phoneNumber: string, recaptchaVerifier: RecaptchaVerifier) => Promise<{ error: Error | null; confirmationResult?: ConfirmationResult }>;
   setupRecaptcha: (containerId: string, existingVerifier?: RecaptchaVerifier | null) => RecaptchaVerifier;
   verifyPhoneOTP: (confirmationResult: ConfirmationResult, otp: string) => Promise<{ error: Error | null }>;
@@ -82,6 +86,45 @@ export function FirebaseAuthProvider({ children }: { children: ReactNode }) {
     try {
       const provider = new GoogleAuthProvider();
       await signInWithPopup(auth, provider);
+      return { error: null };
+    } catch (error) {
+      return { error: error as Error };
+    }
+  };
+
+  const signInWithSocial = async (provider: SocialProvider) => {
+    try {
+      if (!socialProviderEnabled(provider)) throw socialAuthError('preptrack/provider-disabled');
+      // An existing authenticated user must link, not replace, their account.
+      if (auth.currentUser) throw socialAuthError('preptrack/session-changed');
+      await signInWithPopup(auth, createSocialProvider(provider));
+      return { error: null };
+    } catch (error) {
+      return { error: error as Error };
+    }
+  };
+
+  const linkSocialProvider = async (provider: SocialProvider) => {
+    try {
+      if (!socialProviderEnabled(provider)) throw socialAuthError('preptrack/provider-disabled');
+      const current = auth.currentUser;
+      if (!current || current.isAnonymous) throw socialAuthError('preptrack/session-changed');
+      if (!current.emailVerified && current.providerData.some(p => p.providerId === 'password')) {
+        throw socialAuthError('preptrack/verification-required');
+      }
+      const uid = current.uid;
+      const social = createSocialProvider(provider);
+      if (current.providerData.some(p => p.providerId === social.providerId)) {
+        throw socialAuthError('auth/provider-already-linked');
+      }
+      // Firebase links credentials to the authenticated UID. Never sign in
+      // with the new provider, auto-merge accounts, or overwrite user data.
+      const result = await linkWithPopup(current, social);
+      if (result.user.uid !== uid || auth.currentUser?.uid !== uid) {
+        throw socialAuthError('preptrack/session-changed');
+      }
+      const refreshed = auth.currentUser;
+      setUser(Object.assign(Object.create(Object.getPrototypeOf(refreshed)), refreshed));
       return { error: null };
     } catch (error) {
       return { error: error as Error };
@@ -185,6 +228,8 @@ export function FirebaseAuthProvider({ children }: { children: ReactNode }) {
       signUp, 
       signIn, 
       signInWithGoogle, 
+      signInWithSocial,
+      linkSocialProvider,
       sendPhoneOTP,
       verifyPhoneOTP,
       resetPassword, 
@@ -208,3 +253,4 @@ export function useFirebaseAuth() {
   }
   return context;
 }
+

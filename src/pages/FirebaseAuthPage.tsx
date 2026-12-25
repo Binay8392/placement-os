@@ -5,9 +5,11 @@ import { useFirebaseAuth } from '@/hooks/useFirebaseAuth';
 import { useStore } from '@/lib/store';
 import { getFirebaseErrorMessage } from '@/lib/firebaseErrors';
 import { AuthLayout } from '@/features/auth/AuthLayout';
+import { SOCIAL_PROVIDERS, socialProviderEnabled, socialAuthErrorMessage, type SocialProvider } from '@/features/auth/socialProviders';
+import { SocialProviderMark } from '@/features/auth/SocialProviderMark';
 
 type AuthView = 'signin' | 'signup' | 'forgot';
-type PendingAction = AuthView | 'google';
+type PendingAction = AuthView | 'google' | SocialProvider;
 
 function GoogleMark() {
   return (
@@ -22,7 +24,7 @@ function GoogleMark() {
 
 export default function FirebaseAuthPage() {
   const navigate = useNavigate();
-  const { user, loading, signUp, signIn, signInWithGoogle, resetPassword, needsEmailVerification } = useFirebaseAuth();
+  const { user, loading, signUp, signIn, signInWithGoogle, signInWithSocial, resetPassword, needsEmailVerification } = useFirebaseAuth();
   const { updateProfile } = useStore();
   const [view, setView] = useState<AuthView>('signin');
   const [email, setEmail] = useState('');
@@ -61,7 +63,7 @@ export default function FirebaseAuthPage() {
     try {
       await task();
     } catch (err) {
-      setError(getFirebaseErrorMessage(err));
+      setError(action === 'github' || action === 'microsoft' ? socialAuthErrorMessage(err) : getFirebaseErrorMessage(err));
     } finally {
       submitting.current = false;
       setPending(null);
@@ -95,6 +97,13 @@ export default function FirebaseAuthPage() {
     });
   };
 
+  const handleSocial = (provider: SocialProvider) => {
+    void run(provider, async () => {
+      const result = await signInWithSocial(provider);
+      if (result.error) throw result.error;
+    });
+  };
+
   if (loading || (user && !busy)) {
     return <AuthLayout><div className="pt-auth-header" role="status"><Loader2 className="pt-auth-spinner" size={26} /><p style={{ marginTop: 14 }}>Opening your workspace…</p></div></AuthLayout>;
   }
@@ -114,10 +123,22 @@ export default function FirebaseAuthPage() {
           <button type="button" aria-pressed={view === 'signin'} disabled={busy} onClick={() => switchView('signin')}>Sign in</button>
           <button type="button" aria-pressed={isSignup} disabled={busy} onClick={() => switchView('signup')}>Create account</button>
         </div>
+        <div className="pt-auth-social">
         <button type="button" className="pt-auth-google" onClick={handleGoogle} disabled={busy}>
           {pending === 'google' ? <Loader2 className="pt-auth-spinner" size={19} aria-hidden="true" /> : <GoogleMark />}
           {pending === 'google' ? 'Connecting…' : 'Continue with Google'}
         </button>
+        <div className="pt-auth-social-pair">
+          {SOCIAL_PROVIDERS.map(provider => {
+            const enabled = socialProviderEnabled(provider.id);
+            return <button type="button" key={provider.id} className="pt-auth-google pt-auth-social-option" onClick={() => handleSocial(provider.id)} disabled={busy || !enabled} aria-label={enabled ? `Continue with ${provider.label}` : `${provider.label} login — unavailable`} title={enabled ? undefined : 'Provider setup pending'}>
+              {pending === provider.id ? <Loader2 className="pt-auth-spinner" size={19} aria-hidden="true"/> : <SocialProviderMark provider={provider.id}/>}
+              <span>{pending === provider.id ? 'Connecting…' : provider.label}{!enabled && <small>Setup pending</small>}</span>
+            </button>;
+          })}
+        </div>
+        </div>
+        <p className="pt-auth-helper pt-auth-social-helper">Already have a PrepTrack account? Sign in with your original method, then link new sign-in methods in Profile to keep your progress.</p>
         <div className="pt-auth-divider">or continue with email</div>
       </>}
 
@@ -159,3 +180,4 @@ export default function FirebaseAuthPage() {
     </AuthLayout>
   );
 }
+
