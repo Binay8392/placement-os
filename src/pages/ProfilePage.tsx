@@ -1,5 +1,6 @@
 import { useStore, Resource } from '@/lib/store';
 import { useFirebaseAuth } from '@/hooks/useFirebaseAuth';
+import { LinkedSignInMethods } from '@/features/auth/LinkedSignInMethods';
 import { User, Target, Building2, Moon, Sun, FileText, Plus, ExternalLink, Trash2, Edit, Link2, Video, BookOpen, File, Github, Linkedin, Globe, Mail, Phone, Code2, FileDown, Camera, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -433,6 +434,8 @@ export default function ProfilePage() {
             )}
           </section>
 
+          <LinkedSignInMethods key={user?.uid}/>
+
           {/* Info Cards */}
           <section className="grid md:grid-cols-2 gap-4">
             <div className="bg-card border border-border rounded-2xl p-4">
@@ -810,3 +813,4 @@ export default function ProfilePage() {
     </div>
   );
 }
+
