@@ -160,7 +160,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     setSidebarHidden((hidden) => !hidden);
   };
 
-  if (location.pathname === '/auth' || location.pathname === '/verify-email') {
+  if (location.pathname === '/auth' || location.pathname === '/verify-email' || (location.pathname === '/careers' && !user)) {
     return <>{children}</>;
   }
 
