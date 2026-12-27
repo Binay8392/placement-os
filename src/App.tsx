@@ -51,6 +51,7 @@ const ResumeBuilderPage = lazy(() => import("@/pages/ResumeBuilderPage"));
 const MockInterviewPage = lazy(() => import("@/pages/MockInterviewPage"));
 const AIChatPage = lazy(() => import("@/pages/AIChatPage"));
 const SupportUsPage = lazy(() => import("@/pages/SupportUsPage"));
+const CareersPage = lazy(() => import("@/pages/CareersPage"));
 // Coding Lab Pages
 const CodingLabPage = lazy(() => import("@/pages/CodingLabPage"));
 const CodingLabWorkspacePage = lazy(() => import("@/pages/CodingLabWorkspacePage"));
@@ -98,6 +99,7 @@ function AppContent() {
         <Routes>
           <Route path="/auth" element={<FirebaseAuthPage />} />
           <Route path="/verify-email" element={<VerifyEmailPage />} />
+          <Route path="/careers" element={<CareersPage />} />
           <Route path="/" element={<FirebaseProtectedRoute><Dashboard /></FirebaseProtectedRoute>} />
           <Route path="/timer" element={<FirebaseProtectedRoute><StudyTimer /></FirebaseProtectedRoute>} />
           <Route path="/habits" element={<FirebaseProtectedRoute><HabitsPage /></FirebaseProtectedRoute>} />
