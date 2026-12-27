@@ -82,6 +82,7 @@ export const NAVIGATION_SECTIONS: ProductNavSection[] = [
         matchPrefix: '/company/',
       },
       { to: '/placements', label: 'Applications', description: 'Track every placement stage', icon: BriefcaseBusiness },
+      { to: '/careers', label: 'Join our team', shortLabel: 'Careers', description: 'Internship opportunities with PrepTrackOS and WebMitraa', icon: Users },
       { to: '/resume-builder', label: 'Resume builder', description: 'Create an ATS-ready résumé', icon: FileText },
       { to: '/mock-interview', label: 'Mock interview', description: 'Practice under real pressure', icon: Mic2 },
       { to: '/ai-chat', label: 'AI tutor', description: 'Learn with guided AI support', icon: Sparkles },
