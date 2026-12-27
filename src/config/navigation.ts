@@ -83,6 +83,7 @@ export const NAVIGATION_SECTIONS: ProductNavSection[] = [
       },
       { to: '/placements', label: 'Applications', description: 'Track every placement stage', icon: BriefcaseBusiness },
       { to: '/careers', label: 'Join our team', shortLabel: 'Careers', description: 'Internship opportunities with PrepTrackOS and WebMitraa', icon: Users },
+      { to: '/internships', label: 'My internships', description: 'Track internship applications, progress and official documents', icon: BriefcaseBusiness },
       { to: '/resume-builder', label: 'Resume builder', description: 'Create an ATS-ready résumé', icon: FileText },
       { to: '/mock-interview', label: 'Mock interview', description: 'Practice under real pressure', icon: Mic2 },
       { to: '/ai-chat', label: 'AI tutor', description: 'Learn with guided AI support', icon: Sparkles },
@@ -108,4 +109,5 @@ export function isNavItemActive(pathname: string, item: ProductNavItem) {
   if (item.to === '/') return pathname === '/';
   return pathname === item.to || Boolean(item.matchPrefix && pathname.startsWith(item.matchPrefix));
 }
+
 
