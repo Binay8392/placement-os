@@ -1,4 +1,4 @@
-import { get, put, list, BlobPreconditionFailedError } from '@vercel/blob';
+import { get, put, list, head, BlobPreconditionFailedError } from '@vercel/blob';
 const base = () => 'internships/v1/' + (process.env.VERCEL_ENV === 'production' ? 'prod/' : 'preview/');
 const opts = { access: 'private', cacheControlMaxAge: 60 };
 export const blobStore = {
@@ -6,6 +6,9 @@ export const blobStore = {
     const result = await get(base() + key, { access:'private', useCache:false });
     if (!result) return null;
     if (result.statusCode !== 200 || !result.stream || !result.blob?.etag) throw new Error('Storage read failed');
+    // Check server metadata for security-sensitive ACL and rate-limit records.
+    // Fail closed if a cached object does not match the current version.
+    if(key.startsWith('access/')){const metadata=await head(base()+key);if(metadata.etag!==result.blob.etag)throw new Error('Access record changed; retry.');}
     return { data: await new Response(result.stream).json(), etag:result.blob.etag };
   },
   async write(key,data,etag) {
