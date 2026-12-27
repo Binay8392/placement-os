@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, BrainCircuit, BriefcaseBusiness, Check, CircleCheck, Code2, Copy, Database, Globe2, GraduationCap, Layers3, Mail, Megaphone, MonitorSmartphone, Palette, Rocket, Search, ShieldCheck, Sparkles, Users, Workflow, type LucideIcon } from 'lucide-react';
 import { Logo } from '@/components/Logo';
 import { useFirebaseAuth } from '@/hooks/useFirebaseAuth';
+import { request, getError, type Internship } from '@/features/internships/client';
 
 const CONTACT = 'paramanikbinay7@gmail.com';
 const WEBMITRAA_URL = 'https://webmitraa.preptrackos.online/';
@@ -45,19 +46,6 @@ const primary = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-
 function Field({ label, optional, children }: { label: string; optional?: boolean; children: ReactNode }) {
   return <label className="block min-w-0 space-y-2"><span className="block text-sm font-semibold">{label}{optional && <span className="ml-1 font-normal text-muted-foreground">(optional)</span>}</span>{children}</label>;
 }
-function safeLine(text:string) {return text.trim().replace(/[\r\n]+/g, ' ');}
-function makeApplication(form:FormData, role:Role) {
-  const subject = 'Internship application — ' + role.title;
-  const body = [
-    'Hello PrepTrackOS & WebMitraa team,', '', 'I would like to be considered for this internship.',
-    '', 'Role: '+role.title, 'Team: '+role.team, 'Name: '+safeLine(form.name), 'Email: '+safeLine(form.email),
-    'Education / background: '+safeLine(form.education), 'Availability: '+safeLine(form.availability),
-    'Portfolio / GitHub: '+(safeLine(form.portfolio)||'Not provided'), '', 'Why I want to join:', form.motivation.trim(),
-    '', 'I understand that selection is not guaranteed and that the role terms will be discussed during selection.', '', 'Thank you,', safeLine(form.name),
-  ].join('\n');
-  return {subject,body,mailto:'mailto:'+CONTACT+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body)};
-}
-
 export default function CareersPage() {
   const {user} = useFirebaseAuth();
   const [params] = useSearchParams();
@@ -65,30 +53,23 @@ export default function CareersPage() {
   const [team,setTeam] = useState<Filter>(initialTeam);
   const [search,setSearch] = useState('');
   const [form,setForm] = useState<FormData>(emptyForm);
-  const [draft,setDraft] = useState<ReturnType<typeof makeApplication>|null>(null);
+  const [receipt,setReceipt] = useState<Internship|null>(null);
+  const [submitting,setSubmitting] = useState(false);
   const [error,setError] = useState('');
-  const [copied,setCopied] = useState(false);
   const formHeading = useRef<HTMLHeadingElement>(null);
   const roleRef = useRef<HTMLSelectElement>(null);
   const filtered = useMemo(() => roles.filter(r => (team === 'All teams' || r.team === team || r.team === 'Both teams') && [r.title,r.team,...r.skills,r.description].join(' ').toLowerCase().includes(search.trim().toLowerCase())),[team,search]);
   const update = <K extends keyof FormData>(key:K,value:FormData[K]) => {
-    setForm(previous=>({...previous,[key]:value})); setDraft(null); setError(''); setCopied(false);
+    setForm(previous=>({...previous,[key]:value})); setReceipt(null); setError('');
   };
   function choose(role:string) {update('role',role); document.getElementById('internship-application')?.scrollIntoView({block:'start'}); requestAnimationFrame(()=>roleRef.current?.focus({preventScroll:true}));}
-  function prepare(event:FormEvent<HTMLFormElement>) {
+  async function prepare(event:FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const role=roles.find(r=>r.id===form.role);
-    if(!role||!form.name.trim()||!form.education.trim()||form.motivation.trim().length<20||!form.consent) {setError('Please check the required fields and explain your motivation in at least 20 characters.'); return;}
-    if(form.portfolio.trim()) {
-      try {const url=new URL(form.portfolio.trim()); if(!['https:','http:'].includes(url.protocol)) throw Error();} catch {setError('Please enter an http:// or https:// portfolio link, or leave it blank.');return;}
-    }
-    setDraft(makeApplication(form,role)); setCopied(false);
-    requestAnimationFrame(()=>document.getElementById('application-preview')?.scrollIntoView({block:'nearest'}));
-  }
-  async function copyApplication() {
-    if(!draft) return;
-    try {await navigator.clipboard.writeText('To: '+CONTACT+'\nSubject: '+draft.subject+'\n\n'+draft.body);setCopied(true);}
-    catch {setError('Clipboard access is unavailable. Select and copy the draft text below.');}
+    if (!user) {setError('Sign in to submit a tracked application.');return;}
+    if (!form.role || !form.name.trim() || !form.education.trim() || form.motivation.trim().length<20 || !form.consent) {setError('Please check the required fields and explain your motivation in at least 20 characters.');return;}
+    setSubmitting(true); setError('');
+    try {const result=await request<{record:Internship}>('apply',{...form});setReceipt(result.record);setForm(emptyForm);requestAnimationFrame(()=>document.getElementById('application-receipt')?.scrollIntoView({block:'nearest'}));}
+    catch(e){setError(getError(e));} finally {setSubmitting(false);}
   }
   const Content = user ? 'div' : 'main';
   return <div className="min-h-screen bg-background text-foreground">
@@ -131,22 +112,25 @@ export default function CareersPage() {
       </section>
 
       <section id="internship-application" className="scroll-mt-24 grid items-start gap-5 lg:grid-cols-[.7fr_1.3fr]" aria-labelledby="application-title">
-        <div className="rounded-2xl border border-border bg-card p-6"><div className="grid h-12 w-12 place-items-center rounded-xl bg-primary/10 text-primary"><BriefcaseBusiness size={25}/></div><h2 ref={formHeading} id="application-title" className="mt-5 text-2xl font-bold tracking-tight sm:text-3xl">Start your journey</h2><p className="mt-3 text-sm leading-relaxed text-muted-foreground">We welcome students, fresh graduates and self-taught learners. Tell us where you are today and what you hope to build.</p><div className="mt-5 space-y-3 text-sm text-muted-foreground"><p className="flex items-start gap-2"><CircleCheck size={17} className="mt-0.5 shrink-0 text-primary"/> Submit one application for your preferred role.</p><p className="flex items-start gap-2"><CircleCheck size={17} className="mt-0.5 shrink-0 text-primary"/> Share a portfolio or GitHub link if you have one.</p><p className="flex items-start gap-2"><CircleCheck size={17} className="mt-0.5 shrink-0 text-primary"/> No password, identity document or payment is requested.</p></div><div className="mt-6 border-t border-border pt-4"><p className="text-xs font-medium text-muted-foreground">Application inbox</p><a href={'mailto:'+CONTACT} className="mt-1 flex items-center gap-2 break-all text-sm font-semibold text-primary hover:underline"><Mail size={16} className="shrink-0"/>{CONTACT}</a></div></div>
-        <div className="min-w-0 rounded-2xl border border-border bg-card p-5 sm:p-8"><h3 className="text-xl font-bold">Internship application</h3><p className="mt-2 text-sm text-muted-foreground">Prepare a private email draft. Review it before sending to the team.</p>
+        <div className="rounded-2xl border border-border bg-card p-6"><div className="grid h-12 w-12 place-items-center rounded-xl bg-primary/10 text-primary"><BriefcaseBusiness size={25}/></div><h2 ref={formHeading} id="application-title" className="mt-5 text-2xl font-bold tracking-tight sm:text-3xl">Start your journey</h2><p className="mt-3 text-sm leading-relaxed text-muted-foreground">We welcome students, fresh graduates and self-taught learners. Tell us where you are today and what you hope to build.</p><div className="mt-5 space-y-3 text-sm text-muted-foreground"><p className="flex items-start gap-2"><CircleCheck size={17} className="mt-0.5 shrink-0 text-primary"/> Submit one application for your preferred role.</p><p className="flex items-start gap-2"><CircleCheck size={17} className="mt-0.5 shrink-0 text-primary"/> Share a portfolio or GitHub link if you have one.</p><p className="flex items-start gap-2"><CircleCheck size={17} className="mt-0.5 shrink-0 text-primary"/> No identity document or payment is requested. Please sign in through PrepTrackOS only.</p></div><div className="mt-6 border-t border-border pt-4"><p className="text-xs font-medium text-muted-foreground">Application inbox</p><a href={'mailto:'+CONTACT} className="mt-1 flex items-center gap-2 break-all text-sm font-semibold text-primary hover:underline"><Mail size={16} className="shrink-0"/>{CONTACT}</a></div></div>
+        <div className="min-w-0 rounded-2xl border border-border bg-card p-5 sm:p-8"><h3 className="text-xl font-bold">Internship application</h3><p className="mt-2 text-sm text-muted-foreground">Submit securely using your verified PrepTrackOS account. You can track your application and approved documents in My internships.</p>
+          {!user&&<div className="mt-5 rounded-xl border border-primary/20 bg-primary/5 p-4 text-sm"><p>Sign in or create a verified PrepTrackOS account to submit and track your application.</p><Link to="/auth" className={primary+" mt-3"}>Sign in to apply <ArrowRight size={16}/></Link></div>}
           <form onSubmit={prepare} className="mt-6 space-y-5">
             <Field label="Preferred role"><select ref={roleRef} required className={fieldClass} value={form.role} onChange={e=>update('role',e.target.value)}><option value="">Select a role</option>{roles.map(r=><option key={r.id} value={r.id}>{r.title} — {r.team}</option>)}</select></Field>
-            <div className="grid gap-4 sm:grid-cols-2"><Field label="Full name"><input required maxLength={100} autoComplete="name" className={fieldClass} placeholder="Your full name" value={form.name} onChange={e=>update('name',e.target.value)}/></Field><Field label="Email"><input required maxLength={160} type="email" autoComplete="email" className={fieldClass} placeholder="you@example.com" value={form.email} onChange={e=>update('email',e.target.value)}/></Field></div>
+            <div className="grid gap-4 sm:grid-cols-2"><Field label="Full name"><input required maxLength={100} autoComplete="name" className={fieldClass} placeholder="Your full name" value={form.name} onChange={e=>update('name',e.target.value)}/></Field><Field label="Email"><input required maxLength={160} type="email" autoComplete="email" className={fieldClass} placeholder="you@example.com" value={user?.email||""} readOnly/></Field></div>
             <div className="grid gap-4 sm:grid-cols-2"><Field label="Education / background"><input required maxLength={150} className={fieldClass} placeholder="Course, year or current experience" value={form.education} onChange={e=>update('education',e.target.value)}/></Field><Field label="Weekly availability"><select required className={fieldClass} value={form.availability} onChange={e=>update('availability',e.target.value)}><option value="">Select availability</option><option>5–10 hours</option><option>10–20 hours</option><option>20+ hours</option><option>Discuss with team</option></select></Field></div>
             <Field label="GitHub / portfolio link" optional><input type="url" maxLength={220} className={fieldClass} placeholder="https://github.com/your-name" value={form.portfolio} onChange={e=>update('portfolio',e.target.value)}/></Field>
             <Field label="Why do you want to join?"><textarea required minLength={20} maxLength={600} rows={5} className={fieldClass+' resize-y'} placeholder="What have you learned, what interests you, and what do you want to build?" value={form.motivation} onChange={e=>update('motivation',e.target.value)}/><span className="block text-right text-xs text-muted-foreground">{form.motivation.length}/600</span></Field>
             <label className="flex items-start gap-3 text-sm leading-relaxed text-muted-foreground"><input type="checkbox" required checked={form.consent} onChange={e=>update('consent',e.target.checked)} className="mt-1 h-4 w-4 shrink-0 accent-primary"/><span>I agree to share my application with the PrepTrackOS and WebMitraa team for internship consideration and contact. The application is not a guaranteed offer.</span></label>
             {error&&<p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</p>}
-            <button type="submit" className={primary+' w-full'}>Prepare application <ArrowRight size={17}/></button>
+            <button type="submit" disabled={!user||submitting} className={primary+' w-full'}>{submitting?"Submitting…":"Submit tracked application"} <ArrowRight size={17}/></button>
           </form>
-          {draft&&<div id="application-preview" className="mt-6 scroll-mt-24 rounded-xl border border-primary/25 bg-primary/5 p-4"><div className="flex items-center gap-2 text-primary"><CircleCheck size={19}/><h4 className="font-bold">Draft ready — not sent yet</h4></div><p className="mt-2 text-sm text-muted-foreground">Review below, then open your email app and press Send there. You may attach your résumé in the email if you wish. If your email app doesn't open, copy the draft and send it manually.</p><div className="mt-4 space-y-1 text-sm"><p><strong>To:</strong> {CONTACT}</p><p><strong>Subject:</strong> {draft.subject}</p></div><pre tabIndex={0} className="mt-3 max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-border bg-background p-3 font-sans text-sm leading-relaxed">{draft.body}</pre><div className="mt-4 flex flex-wrap gap-2"><a className={primary} href={draft.mailto}><Mail size={17}/> Open email app</a><button type="button" onClick={()=>void copyApplication()} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-semibold hover:bg-muted">{copied?<Check size={16}/>:<Copy size={16}/>} {copied?'Copied':'Copy application'}</button></div><p className="mt-3 text-xs text-muted-foreground" aria-live="polite">{copied?'Draft copied. Paste it into your email.':'Nothing is sent or saved by this form until you send the email yourself.'}</p></div>}
+          {receipt&&<div id="application-receipt" className="mt-6 rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4" role="status"><div className="flex items-center gap-2 font-bold text-emerald-600 dark:text-emerald-300"><CircleCheck size={19}/> Application submitted</div><p className="mt-2 text-sm">{receipt.title} · Submitted for review. You can follow the status and access approved documents in your internship portal.</p><Link className={primary+' mt-3'} to="/internships">Open My internships <ArrowRight size={16}/></Link></div>}
+          <div className="mt-5 flex flex-wrap gap-4 text-sm"><Link to="/internships" className="font-semibold text-primary hover:underline">Track my applications</Link><Link to="/internships/admin" className="text-muted-foreground hover:text-primary">Team administration</Link></div>
         </div>
       </section>
       <footer className="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-6 text-xs text-muted-foreground"><span>PrepTrackOS × WebMitraa · Careers</span><div className="flex items-center gap-4"><Link className="inline-flex items-center gap-1 hover:text-foreground" to={user?'/':'/auth'}><ArrowLeft size={14}/> {user?'Back to workspace':'PrepTrackOS sign in'}</Link><a href={WEBMITRAA_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 hover:text-foreground">WebMitraa <ArrowUpRight size={14}/></a></div></footer>
     </Content>
   </div>;
 }
+
