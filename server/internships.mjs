@@ -2,7 +2,8 @@ import { createHash, createHmac, randomUUID, scrypt, timingSafeEqual } from 'nod
 import { promisify } from 'node:util';
 import { verifyFirebase } from './githubSync.mjs';
 const derive=promisify(scrypt);
-export const OWNER='webmitraa.binay@gmail.com';
+export const OWNER='binayparamanik3@gmail.com';
+const OWNER_UID='pt-internship-owner';
 const COOKIE='__Host-pt-intern-admin';
 const TTL=30*60;
 const MAIL=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -25,19 +26,24 @@ function text(v,max,required=false){if(typeof v!=='string')fail(400,'Invalid tex
 function date(v){if(v==='')return '';if(typeof v!=='string'||!DAY.test(v)||Number.isNaN(Date.parse(v+'T00:00:00Z'))||new Date(v+'T00:00:00Z').toISOString().slice(0,10)!==v)fail(400,'Enter a valid date.');return v}
 function validID(id){if(typeof id!=='string'||!/^([a-f0-9]{64})\/[a-z-]+$/.test(id)||!Object.hasOwn(ROLE,id.split('/')[1]))fail(400,'Invalid application reference.');return id}
 const keyFor=id=>'records/'+validID(id)+'.json';
-function cfg(env){return /^[a-f0-9]{96}$/.test(env.PT_INTERNSHIP_SESSION_KEY||'')&&/^[a-f0-9]{48}:[a-f0-9]{128}$/.test(env.PT_INTERNSHIP_PASSPHRASE_HASH||'')}
+const validHash=v=>/^[a-f0-9]{48}:[a-f0-9]{128}$/.test(v||'');
+function cfg(env){return /^[a-f0-9]{96}$/.test(env.PT_INTERNSHIP_SESSION_KEY||'')&&validHash(env.PT_INTERNSHIP_PASSPHRASE_HASH)&&validHash(env.PT_INTERNSHIP_OWNER_PASSWORD_HASH)}
 const sessionCookie=(value,age)=>COOKIE+'='+value+'; Path=/; Max-Age='+age+'; HttpOnly; Secure; SameSite=Strict';
 function equal(a,b){const A=Buffer.from(a),B=Buffer.from(b);return A.length===B.length&&timingSafeEqual(A,B)}
 const sign=(p,env)=>createHmac('sha256',env.PT_INTERNSHIP_SESSION_KEY).update(p).digest('base64url');
-function makeGrant(identity,env){const p=b64(JSON.stringify({uid:identity.uid,email:identity.email,authTime:identity.authTime,exp:Date.now()+TTL*1000}));return p+'.'+sign(p,env)}
-function unlocked(req,i,env){try{const raw=(req.headers.get('cookie')||'').split(';').map(v=>v.trim()).find(v=>v.startsWith(COOKIE+'='))?.slice(COOKIE.length+1);if(!raw||raw.length>2048)return false;const [p,m,...extra]=raw.split('.');if(extra.length||!p||!m||!equal(sign(p,env),m))return false;const g=JSON.parse(Buffer.from(p,'base64url'));return g.uid===i.uid&&g.email===i.email&&g.authTime===i.authTime&&g.exp>Date.now()}catch{return false}}
+function makeGrant(identity,env){const p=b64(JSON.stringify({uid:identity.uid,email:identity.email,authTime:identity.authTime,owner:identity.ownerSession===true,exp:Date.now()+TTL*1000}));return p+'.'+sign(p,env)}
+function readGrant(req,env){try{if(!cfg(env))return null;const raw=(req.headers.get('cookie')||'').split(';').map(v=>v.trim()).find(v=>v.startsWith(COOKIE+'='))?.slice(COOKIE.length+1);if(!raw||raw.length>2048)return null;const [p,m,...extra]=raw.split('.');if(extra.length||!p||!m||!equal(sign(p,env),m))return null;const g=JSON.parse(Buffer.from(p,'base64url'));return g.exp>Date.now()?g:null}catch{return null}}
+function ownerIdentity(req,env){const g=readGrant(req,env);return g?.owner===true&&g.uid===OWNER_UID&&g.email===OWNER?{uid:OWNER_UID,email:OWNER,authTime:g.authTime,ownerSession:true}:null}
+function unlocked(req,i,env){const g=readGrant(req,env);return !!g&&g.uid===i.uid&&g.email===i.email&&g.authTime===i.authTime&&g.owner===(i.ownerSession===true)}
+async function passwordMatches(value,encoded){if(typeof value!=='string'||!value||value.length>256)return false;const [salt,digest]=encoded.split(':');return timingSafeEqual(await derive(value,salt,64),Buffer.from(digest,'hex'))}
 export async function identity(req){let uid;try{uid=await verifyFirebase(req)}catch(e){if(e?.status===403)fail(403,'Verify your PrepTrackOS account email first.');throw e}const claims=JSON.parse(Buffer.from(req.headers.get('authorization').slice(7).split('.')[1],'base64url'));if(claims.email_verified!==true||typeof claims.email!=='string'||!MAIL.test(claims.email))fail(403,'Verify your PrepTrackOS account email first.');return {uid,email:claims.email.toLowerCase(),authTime:claims.auth_time}}
 async function team(store){return (await store.read('access/team.json'))?.data?.emails||[]}
-async function access(store,i,req,env){const owner=i.email===OWNER;const admin=owner||(await team(store)).includes(i.email);return {owner,admin,unlocked:admin&&cfg(env)&&unlocked(req,i,env)}}
+async function access(store,i,req,env){const owner=i.ownerSession===true;const admin=owner||(i.email!==OWNER&&(await team(store)).includes(i.email));return {owner,admin,unlocked:admin&&cfg(env)&&unlocked(req,i,env)}}
 function needAdmin(a,owner=false){if(!a.admin||!a.unlocked||(owner&&!a.owner))fail(403,owner?'Only the unlocked owner can approve this action.':'Unlock the authorized internship workspace first.')}
-async function reserve(store,i){
+async function clearAttempts(store,i){const key='access/attempts/'+hash(i.uid)+'.json';const current=await store.read(key);if(current){try{await store.write(key,{count:0,until:0},current.etag)}catch(e){if(e.status!==409)throw e}}}
+async function reserve(store,i,max=5){
  const path='access/attempts/'+hash(i.uid)+'.json';
- for(let n=0;n<4;n++){const old=await store.read(path);const now=Date.now();let row=old?.data;if(!row||row.until<=now)row={count:0,until:now+15*60000};if(row.count>=5)fail(429,'Too many unlock attempts. Try again in 15 minutes.');try{await store.write(path,{count:row.count+1,until:row.until},old?.etag);return}catch(e){if(e.status!==409)throw e}}
+ for(let n=0;n<4;n++){const old=await store.read(path);const now=Date.now();let row=old?.data;if(!row||row.until<=now)row={count:0,until:now+15*60000};if(row.count>=max)fail(429,'Too many unlock attempts. Try again in 15 minutes.');try{await store.write(path,{count:row.count+1,until:row.until},old?.etag);return}catch(e){if(e.status!==409)throw e}}
  fail(429,'Please wait before retrying.');
 }
 const version=()=>randomUUID();
@@ -86,7 +92,29 @@ async function pdf(document){
 }
 export function createHandler({store,authenticate=identity,env=process.env,pdfRenderer=pdf}){
  return async req=>{try{
-  const i=await authenticate(req);const url=new URL(req.url);const action=url.searchParams.get('action')||'mine';
+  const url=new URL(req.url);const action=url.searchParams.get('action')||'mine';
+  let b;
+  if(req.method!=='GET'){
+   if(!['POST','DELETE'].includes(req.method))fail(405,'Method not allowed.');
+   if(req.headers.get('origin')!==url.origin)fail(403,'Request origin not allowed.');
+   if(req.method==='DELETE')return reply({unlocked:false},200,{'Set-Cookie':sessionCookie('',0)});
+   if(!req.headers.get('content-type')?.startsWith('application/json'))fail(415,'JSON required.');
+   const raw=await req.text();if(raw.length>12000)fail(413,'Request is too large.');try{b=JSON.parse(raw)}catch{fail(400,'Invalid request.')}if(!b||typeof b!=='object'||Array.isArray(b))fail(400,'Invalid request.');
+   if(b.action==='owner-login'){
+    if(!cfg(env))fail(503,'Administrator access is not configured.');
+    const ip=(req.headers.get('x-vercel-forwarded-for')||'unknown').slice(0,120);
+    const attempt={uid:'owner-login:'+ip};await reserve(store,attempt);await reserve(store,{uid:'owner-login-global'},60);
+    const [accountOk,phraseOk]=await Promise.all([passwordMatches(b.password,env.PT_INTERNSHIP_OWNER_PASSWORD_HASH),passwordMatches(b.passphrase,env.PT_INTERNSHIP_PASSPHRASE_HASH)]);
+    if(typeof b.email!=='string'||b.email.trim().toLowerCase()!==OWNER||!accountOk||!phraseOk)fail(403,'Incorrect owner credentials.');
+    await clearAttempts(store,attempt);await clearAttempts(store,{uid:'owner-login-global'});
+    const owner={uid:OWNER_UID,email:OWNER,authTime:Date.now(),ownerSession:true};
+    return reply({owner:true,admin:true,unlocked:true,configured:true},200,{'Set-Cookie':sessionCookie(makeGrant(owner,env),TTL)})
+   }
+  }
+  const administrative=req.method==='GET'?action!=='mine'&&(action!=='document'||url.searchParams.get('admin')==='1'):b.action!=='apply';
+  const owner=administrative?ownerIdentity(req,env):null;
+  if(req.method==='GET'&&action==='access'&&!owner&&!req.headers.get('authorization'))return reply({owner:false,admin:false,unlocked:false,configured:cfg(env)});
+  const i=owner||await authenticate(req);
   if(req.method==='GET'){
    if(action==='mine')return reply(await readList(store,'records/'+hash(i.uid)+'/',url.searchParams.get('cursor'),r=>r.uid===i.uid?applicantView(r):null));
    if(action==='access'){const a=await access(store,i,req,env);return reply({...a,configured:cfg(env)})}
@@ -102,22 +130,17 @@ export function createHandler({store,authenticate=identity,env=process.env,pdfRe
    if(action==='team'){needAdmin(a,true);return reply({emails:await team(store)})}
    fail(404,'Unknown operation.');
   }
-  if(!['POST','DELETE'].includes(req.method))fail(405,'Method not allowed.');
-  if(req.headers.get('origin')!==url.origin)fail(403,'Request origin not allowed.');
-  if(req.method==='DELETE')return reply({unlocked:false},200,{'Set-Cookie':sessionCookie('',0)});
-  if(!req.headers.get('content-type')?.startsWith('application/json'))fail(415,'JSON required.');
-  const raw=await req.text();if(raw.length>12000)fail(413,'Request is too large.');let b;try{b=JSON.parse(raw)}catch{fail(400,'Invalid request.')}if(!b||typeof b!=='object'||Array.isArray(b))fail(400,'Invalid request.');
   if(b.action==='apply'){
    const record=application(b,i);const path=keyFor(record.id);if(await store.read(path))fail(409,'You already applied for that role. Check My internships.');
    await store.write(path,record);return reply({record:applicantView(record)},201)
   }
   const a=await access(store,i,req,env);
   if(b.action==='unlock'){
-   if(!a.admin)fail(403,'This account is not an authorized internship administrator.');
+   if(!a.admin||a.owner)fail(403,'This account is not an authorized teammate account.');
    if(!cfg(env))fail(503,'Administrator access is not configured.');
    if(typeof b.passphrase!=='string'||!b.passphrase||b.passphrase.length>256)fail(400,'Enter the admin passphrase.');
-   await reserve(store,i);const [salt,digest]=env.PT_INTERNSHIP_PASSPHRASE_HASH.split(':');if(!timingSafeEqual(await derive(b.passphrase,salt,64),Buffer.from(digest,'hex')))fail(403,'Incorrect admin passphrase.');
-   const attemptKey='access/attempts/'+hash(i.uid)+'.json';const currentAttempt=await store.read(attemptKey);if(currentAttempt){try{await store.write(attemptKey,{count:0,until:0},currentAttempt.etag)}catch(e){if(e.status!==409)throw e}}
+   await reserve(store,i);if(!await passwordMatches(b.passphrase,env.PT_INTERNSHIP_PASSPHRASE_HASH))fail(403,'Incorrect admin passphrase.');
+   await clearAttempts(store,i);
    return reply({owner:a.owner,admin:true,unlocked:true,configured:true},200,{'Set-Cookie':sessionCookie(makeGrant(i,env),TTL)})
   }
   needAdmin(a);
