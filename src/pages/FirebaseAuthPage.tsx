@@ -177,6 +177,7 @@ export default function FirebaseAuthPage() {
         {isSignup ? 'Already have an account?' : 'New to PrepTrack?'}
         <button className="pt-auth-text-button" type="button" onClick={() => switchView(isSignup ? 'signin' : 'signup')} disabled={busy}>{isSignup ? 'Sign in' : 'Create an account'}</button>
       </div>}
+      {!isForgot && <p className="pt-auth-helper" style={{ marginTop: 14, textAlign: 'center' }}>Want to build with us? <button type="button" className="pt-auth-text-button" disabled={busy} onClick={() => navigate('/careers')}>Explore internships and careers</button></p>}
     </AuthLayout>
   );
 }
